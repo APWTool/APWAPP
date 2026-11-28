@@ -8,7 +8,7 @@
 
  
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#007BFF">
+<meta name="theme-color" content="#0071E3">
 <link rel="apple-touch-icon" href="icon-192.png.png">
  
 <script src="turf.min.js"></script>
@@ -22,126 +22,321 @@ if ('serviceWorker' in navigator) {
 </script>
  
 <style>
-/* --- OPTIK & DARK MODE VARIABLEN --- */
-:root { --bg-body: #f4f6f8; --bg-card: white; --text-main: #333; --text-secondary: #00529b; --input-bg: white; --input-border: #ccc; --table-head: #eee; --result-bg: #f0f4f8; --accent: #007BFF; }
-[data-theme="dark"] { --bg-body: #121212; --bg-card: #1e1e1e; --text-main: #e0e0e0; --text-secondary: #4dabff; --input-bg: #2d2d2d; --input-border: #444; --table-head: #333; --result-bg: #2a2d31; }
- 
-body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: var(--bg-body); color: var(--text-main); transition: background 0.3s, color 0.3s; box-sizing: border-box; }
-.card { background: var(--bg-card); padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 100%; max-width: 500px; box-sizing: border-box; position: relative; border: 1px solid var(--input-border); }
-h2 { text-align: center; color: var(--text-secondary); margin-top: 0; margin-bottom: 15px; font-size: 1.4em; padding: 0 44px; box-sizing: border-box; }
-.theme-switch { position: absolute; top: 10px; right: 8px; z-index: 2; cursor: pointer; font-size: 20px; user-select: none; }
+/* === Autobahn Tool – Apple-inspired Design System === */
+:root {
+    --bg-body: #F5F5F7;
+    --bg-card: #FFFFFF;
+    --bg-elevated: #FFFFFF;
+    --bg-subtle: #F2F2F7;
+    --bg-fill: rgba(120, 120, 128, 0.12);
+    --text-main: #1D1D1F;
+    --text-secondary: #6E6E73;
+    --text-tertiary: #86868B;
+    --input-bg: rgba(255, 255, 255, 0.92);
+    --input-border: rgba(0, 0, 0, 0.08);
+    --input-border-strong: rgba(0, 0, 0, 0.14);
+    --table-head: #F5F5F7;
+    --result-bg: #F2F2F7;
+    --accent: #0071E3;
+    --accent-hover: #0077ED;
+    --accent-pressed: #006EDB;
+    --accent-soft: rgba(0, 113, 227, 0.12);
+    --danger: #FF3B30;
+    --danger-soft: rgba(255, 59, 48, 0.12);
+    --warning: #FF9F0A;
+    --warning-soft: rgba(255, 159, 10, 0.16);
+    --success: #34C759;
+    --success-soft: rgba(52, 199, 89, 0.14);
+    --hairline: rgba(0, 0, 0, 0.08);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.12);
+    --radius-sm: 10px;
+    --radius-md: 14px;
+    --radius-lg: 18px;
+    --radius-pill: 999px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --control-h: 48px;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.45);
+}
+
+[data-theme="dark"] {
+    --bg-body: #000000;
+    --bg-card: #1C1C1E;
+    --bg-elevated: #2C2C2E;
+    --bg-subtle: #1C1C1E;
+    --bg-fill: rgba(120, 120, 128, 0.24);
+    --text-main: #F5F5F7;
+    --text-secondary: #8E8E93;
+    --text-tertiary: #636366;
+    --input-bg: #2C2C2E;
+    --input-border: rgba(255, 255, 255, 0.1);
+    --input-border-strong: rgba(255, 255, 255, 0.16);
+    --table-head: #2C2C2E;
+    --result-bg: #2C2C2E;
+    --accent: #0A84FF;
+    --accent-hover: #409CFF;
+    --accent-pressed: #0077ED;
+    --accent-soft: rgba(10, 132, 255, 0.2);
+    --danger: #FF453A;
+    --danger-soft: rgba(255, 69, 58, 0.18);
+    --warning: #FFD60A;
+    --warning-soft: rgba(255, 214, 10, 0.16);
+    --success: #30D158;
+    --success-soft: rgba(48, 209, 88, 0.16);
+    --hairline: rgba(255, 255, 255, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 28px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.55);
+    --glass: rgba(28, 28, 30, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.08);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+
+body {
+    font-family: var(--font);
+    margin: 0;
+    padding: 0;
+    background: var(--bg-body);
+    color: var(--text-main);
+    transition: background 0.35s var(--ease), color 0.35s var(--ease);
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.card {
+    background: var(--bg-card);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    width: 100%;
+    max-width: 520px;
+    position: relative;
+    border: 1px solid var(--hairline);
+    transition: background 0.35s var(--ease), box-shadow 0.35s var(--ease), border-color 0.35s var(--ease);
+}
+
+h2 {
+    text-align: center;
+    color: var(--text-main);
+    margin: 0 0 var(--space-5);
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    padding: 0 48px;
+    line-height: 1.2;
+}
+
+.theme-switch {
+    position: absolute; top: 14px; right: 14px; z-index: 2;
+    cursor: pointer; font-size: 20px; user-select: none;
+    width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--radius-pill); background: var(--bg-fill);
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.theme-switch:hover { background: var(--accent-soft); }
+.theme-switch:active { transform: scale(0.94); }
+
 .home-switch {
-    position: absolute; top: 10px; right: 10px; z-index: 2; width: auto; margin: 0;
-    cursor: pointer; font-size: 26px; user-select: none;
-    color: #dc3545; font-weight: bold; background: transparent; border: none; padding: 0; line-height: 1;
+    position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; margin: 0;
+    cursor: pointer; font-size: 20px; user-select: none;
+    color: var(--danger); font-weight: 700; background: var(--danger-soft); border: none;
+    padding: 0; line-height: 1; border-radius: var(--radius-pill);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
 }
-.home-switch:hover { opacity: 0.8; }
+.home-switch:hover { opacity: 1; filter: none; background: rgba(255, 59, 48, 0.18); }
+.home-switch:active { transform: scale(0.94); }
+
 .menu-switch {
-    position: absolute; top: 10px; left: 10px; z-index: 2; width: auto; margin: 0; padding: 6px 10px;
-    font-size: 20px; line-height: 1; background: transparent; color: var(--text-main);
-    border: none; border-radius: 6px; cursor: pointer; user-select: none;
+    position: absolute; top: 12px; left: 12px; z-index: 2; width: 40px; height: 40px; margin: 0;
+    padding: 0; font-size: 18px; line-height: 1;
+    background: var(--bg-fill); color: var(--text-main);
+    border: none; border-radius: var(--radius-pill); cursor: pointer; user-select: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
 }
-.menu-switch:hover { opacity: 0.75; }
+.menu-switch:hover { opacity: 1; background: var(--accent-soft); }
+.menu-switch:active { transform: scale(0.94); }
 .menu-switch.versteckt { display: none; }
- 
-.wache-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 15px; justify-content: center; }
-.wache-btn { flex: 1 1 calc(33% - 6px); padding: 10px 4px; background: var(--input-bg); color: var(--text-main); border: 2px solid var(--input-border); border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85em; transition: 0.2s; text-align: center; }
-.wache-btn:hover { border-color: var(--accent); }
-.wache-btn.active-wache { background: var(--accent) !important; color: white; border-color: var(--accent); }
-.wache-btn--duessel { flex: 1 1 calc(33% - 6px); background: var(--result-bg); border-style: dashed; }
-.wache-grenze-row td { background: var(--bg-body) !important; text-align: center; padding: 10px 6px !important; font-size: 0.82em; }
-.wache-grenze-link { color: var(--accent); font-weight: bold; text-decoration: none; }
+
+/* Wachen – Segmented / Pills */
+.wache-buttons {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-4);
+    justify-content: center; padding: 6px; background: var(--bg-fill);
+    border-radius: var(--radius-md);
+}
+.wache-btn {
+    flex: 1 1 calc(33.333% - 8px); min-height: 44px; padding: 10px 8px;
+    background: transparent; color: var(--text-main);
+    border: none; border-radius: 12px; cursor: pointer;
+    font-weight: 600; font-size: 0.84rem; transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+    text-align: center; margin-top: 0;
+}
+.wache-btn:hover { border-color: transparent; background: rgba(255,255,255,0.55); filter: none; }
+[data-theme="dark"] .wache-btn:hover { background: rgba(255,255,255,0.08); }
+.wache-btn.active-wache {
+    background: var(--accent) !important; color: #fff !important;
+    border-color: transparent; box-shadow: 0 2px 8px rgba(0, 113, 227, 0.28);
+}
+.wache-btn:active { transform: scale(0.97); }
+.wache-btn--duessel {
+    flex: 1 1 calc(33.333% - 8px);
+    background: transparent; border: 1px dashed var(--input-border-strong);
+    color: var(--text-secondary);
+}
+.wache-btn--duessel:hover { border-color: var(--accent); color: var(--accent); }
+
+.wache-grenze-row td {
+    background: var(--bg-subtle) !important; text-align: center;
+    padding: 12px 8px !important; font-size: 0.82em;
+}
+.wache-grenze-link { color: var(--accent); font-weight: 600; text-decoration: none; }
 .wache-grenze-link:hover { text-decoration: underline; }
-.wache-grenze-ende { color: var(--text-secondary); font-style: italic; font-weight: normal; }
-.wache-grenze-km { font-family: monospace; font-weight: bold; }
-.wache-grenze-autobahn { color: var(--accent); font-weight: bold; text-decoration: none; }
+.wache-grenze-ende { color: var(--text-secondary); font-style: italic; font-weight: 400; }
+.wache-grenze-km { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+.wache-grenze-autobahn { color: var(--accent); font-weight: 600; text-decoration: none; }
 .wache-grenze-autobahn:hover { text-decoration: underline; }
-.sb-name-cell { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+
+.sb-name-cell { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .sb-name-main { flex: 1; min-width: 0; }
 .sb-link-btn {
-    flex-shrink: 0; width: 28px; height: 28px; margin: 0; padding: 0;
-    border-radius: 6px; border: 1px solid var(--accent); background: transparent;
+    flex-shrink: 0; width: 32px; height: 32px; margin: 0; padding: 0;
+    border-radius: 10px; border: 1px solid var(--accent-soft); background: var(--accent-soft);
     color: var(--accent); font-size: 0.95em; line-height: 1; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.2s var(--ease), color 0.2s var(--ease);
 }
 .sb-link-btn:hover { background: var(--accent); color: #fff; filter: none; }
 .sb-link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#bereich-info, #bereich-info-duessel { display: none !important; }
-.aml-label { font-size: 0.88em; font-weight: bold; color: var(--text-secondary); margin: 12px 0 4px; text-align: left; }
- 
-select, input, button { width: 100%; margin-top: 10px; padding: 12px; border-radius: 6px; border: 1px solid var(--input-border); box-sizing: border-box; font-size: 16px; background: var(--input-bg); color: var(--text-main); font-family: inherit; }
-button { background: var(--accent); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
-button:hover { filter: brightness(1.1); }
-button.active { background: #dc3545; }
- 
-.btn-action { background: #6c757d; margin-top: 8px; }
-.btn-action:hover { filter: brightness(1.1); }
-.btn-secondary { background: #5a6268; }
-.btn-secondary:hover { filter: brightness(1.1); }
 
-/* SIDEBAR */
+#bereich-info, #bereich-info-duessel { display: none !important; }
+.aml-label {
+    font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
+    margin: 14px 0 6px; text-align: left; letter-spacing: 0.02em; text-transform: uppercase;
+}
+
+/* Form controls */
+select, input, button {
+    width: 100%; margin-top: 10px; min-height: var(--control-h);
+    padding: 12px 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--input-border); box-sizing: border-box;
+    font-size: 16px; background: var(--input-bg); color: var(--text-main);
+    font-family: inherit; transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background 0.2s var(--ease), transform 0.15s var(--ease);
+}
+select, input {
+    font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+}
+[data-theme="dark"] select, [data-theme="dark"] input { box-shadow: none; }
+select:hover, input:hover { border-color: var(--input-border-strong); }
+select:focus, input:focus, button:focus-visible {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+button {
+    background: var(--accent); color: #fff; border: none; cursor: pointer;
+    font-weight: 600; letter-spacing: -0.01em;
+}
+button:hover { filter: none; background: var(--accent-hover); }
+button:active { background: var(--accent-pressed); transform: scale(0.985); }
+button.active { background: var(--danger); }
+button.active:hover { background: #FF453A; }
+
+.btn-action { background: var(--bg-elevated); color: var(--text-main); border: 1px solid var(--hairline); margin-top: 10px; }
+.btn-action:hover { filter: none; background: var(--bg-fill); }
+.btn-secondary { background: var(--bg-fill); color: var(--text-main); }
+.btn-secondary:hover { filter: none; background: rgba(120,120,128,0.22); }
+
+/* Sidebar */
 .sidebar-backdrop {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.38); z-index: 750;
-    display: none; opacity: 0; transition: opacity 0.25s ease;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.28); z-index: 750;
+    display: none; opacity: 0; transition: opacity 0.28s var(--ease);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .sidebar-backdrop.visible { display: block; opacity: 1; }
 .app-sidebar {
-    position: fixed; left: 0; top: 0; height: 100dvh; width: min(280px, 88vw); z-index: 800;
-    background: var(--bg-card); border-right: 1px solid var(--input-border);
-    box-shadow: 4px 0 20px rgba(0,0,0,0.15); transform: translateX(-105%);
-    transition: transform 0.28s ease; display: flex; flex-direction: column; overflow: hidden;
+    position: fixed; left: 0; top: 0; height: 100dvh; width: min(300px, 88vw); z-index: 800;
+    background: var(--glass); border-right: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-lg); transform: translateX(-105%);
+    transition: transform 0.32s var(--ease);
+    display: flex; flex-direction: column; overflow: hidden;
+    backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
 }
 .app-sidebar.expanded { transform: translateX(0); }
 .sidebar-nav {
-    flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 52px 10px 10px;
+    flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 56px 12px 12px;
     overflow-y: auto; min-height: 0;
 }
 .sidebar-footer {
     flex-shrink: 0; display: flex; flex-direction: column; gap: 4px;
-    padding: 8px 10px 14px; border-top: 1px solid var(--input-border); background: var(--bg-body);
+    padding: 10px 12px 18px; border-top: 1px solid var(--hairline); background: transparent;
 }
 .sidebar-btn {
-    width: 100%; margin: 0; padding: 11px 12px; text-align: left; font-size: 0.88em;
-    line-height: 1.3; white-space: normal; background: var(--result-bg);
-    color: var(--text-main); border: 1px solid var(--input-border);
+    width: 100%; margin: 0; min-height: 44px; padding: 12px 14px; text-align: left;
+    font-size: 0.9rem; line-height: 1.3; white-space: normal;
+    background: transparent; color: var(--text-main); border: none; border-radius: 12px;
+    font-weight: 500;
 }
-.sidebar-btn:hover { border-color: var(--accent); background: var(--bg-body); }
-.sidebar-btn--sub { font-size: 0.82em; padding: 9px 12px; background: var(--bg-card); }
+.sidebar-btn:hover { border-color: transparent; background: var(--bg-fill); filter: none; }
+.sidebar-btn--sub { font-size: 0.82rem; padding: 10px 14px; color: var(--text-secondary); background: transparent; }
+
 .app-main {
     margin-left: 0; min-height: 100dvh; width: 100%;
-    display: flex; flex-direction: column; align-items: center; gap: 15px; padding: 10px;
-    box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; gap: var(--space-4);
+    padding: 12px; box-sizing: border-box;
 }
 
-/* ZUSTÄNDIGKEITEN-DETAIL */
+/* Zuständigkeiten */
 .zust-detail { margin-top: 10px; }
-.zust-grid { display: flex; flex-direction: column; gap: 0; border: 1px solid var(--input-border); border-radius: 8px; overflow: hidden; }
-.zust-row { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--input-border); background: var(--result-bg); }
+.zust-grid {
+    display: flex; flex-direction: column; gap: 0;
+    border: 1px solid var(--hairline); border-radius: var(--radius-md); overflow: hidden;
+}
+.zust-row {
+    display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+    border-bottom: 1px solid var(--hairline); background: var(--result-bg);
+}
 .zust-row:last-child { border-bottom: none; }
-.zust-label { font-size: 0.76em; font-weight: bold; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.03em; }
-.zust-wert { font-size: 0.92em; line-height: 1.45; word-break: break-word; }
-.zust-hinweis { font-size: 0.82em; color: var(--text-secondary); font-style: italic; }
-.zust-leer { text-align: center; color: var(--text-secondary); padding: 20px 10px; }
+.zust-label {
+    font-size: 0.72rem; font-weight: 600; color: var(--text-secondary);
+    text-transform: uppercase; letter-spacing: 0.04em;
+}
+.zust-wert { font-size: 0.95rem; line-height: 1.5; word-break: break-word; }
+.zust-hinweis { font-size: 0.84rem; color: var(--text-secondary); font-style: italic; }
+.zust-leer { text-align: center; color: var(--text-secondary); padding: 28px 12px; }
 
-/* EINSTELLUNGEN */
+/* Settings */
 .settings-list { margin: 8px 0 16px; }
 .setting-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 14px 2px; border-bottom: 1px solid var(--input-border);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 16px 2px; border-bottom: 1px solid var(--hairline);
 }
 .setting-row:last-child { border-bottom: none; }
-.setting-label {
-    flex: 1; min-width: 0; font-size: 0.92em; line-height: 1.35; text-align: left;
-}
+.setting-label { flex: 1; min-width: 0; font-size: 0.95rem; line-height: 1.35; text-align: left; }
 .setting-toggle { display: flex; align-items: center; flex-shrink: 0; }
 .toggle-switch {
-    width: auto !important; margin: 0 !important; padding: 6px 14px !important; min-width: 54px;
-    font-size: 0.82em !important; font-weight: 700; border-radius: 18px; line-height: 1.2;
-    background: #868e96; color: #fff; border: 2px solid transparent;
+    width: auto !important; margin: 0 !important; min-height: 32px !important;
+    padding: 6px 14px !important; min-width: 56px;
+    font-size: 0.78rem !important; font-weight: 700; border-radius: var(--radius-pill); line-height: 1.2;
+    background: #8E8E93; color: #fff; border: none;
 }
-.toggle-switch.is-on { background: var(--accent); border-color: var(--accent); }
+.toggle-switch.is-on { background: var(--accent); border-color: transparent; }
 
-/* GROSSE SCHRIFT (Handy-Lesbarkeit) */
+/* Große Schrift */
 html.schrift-gross { font-size: 18px; }
 html.schrift-gross body { font-weight: 500; }
 html.schrift-gross select,
@@ -150,11 +345,11 @@ html.schrift-gross button { font-size: 18px; font-weight: 600; }
 html.schrift-gross h2 { font-size: 1.55em; font-weight: 700; }
 html.schrift-gross .menu-switch,
 html.schrift-gross .theme-switch,
-html.schrift-gross .home-switch { font-size: 22px; }
+html.schrift-gross .home-switch { font-size: 20px; width: 44px; height: 44px; }
 html.schrift-gross table { font-size: 0.95em; }
 html.schrift-gross th,
-html.schrift-gross td { padding: 10px 6px; font-weight: 600; }
-html.schrift-gross .wache-btn { font-size: 0.95em; font-weight: 700; padding: 12px 6px; }
+html.schrift-gross td { padding: 12px 8px; font-weight: 600; }
+html.schrift-gross .wache-btn { font-size: 0.95em; font-weight: 700; padding: 12px 8px; min-height: 48px; }
 html.schrift-gross .result,
 html.schrift-gross .hilfs-box,
 html.schrift-gross .nk-box,
@@ -172,7 +367,7 @@ html.schrift-gross .zust-wert { font-size: 1em; font-weight: 500; }
 html.schrift-gross .setting-label { font-size: 1em; font-weight: 500; }
 html.schrift-gross .toggle-switch { font-size: 0.88em !important; }
 html.schrift-gross #gps-info { font-size: 0.95em; font-weight: 500; }
-html.schrift-gross .map-header h3 { font-size: 1.2em; font-weight: 700; }
+html.schrift-gross .map-header h3 { font-size: 1.15em; font-weight: 700; }
 html.schrift-gross .map-header button,
 html.schrift-gross .map-footer button { font-size: 0.95em; }
 html.schrift-gross .pruef-gemeinde-label span { font-size: 13px; }
@@ -186,233 +381,470 @@ html.schrift-gross .direction-arrow { font-size: 0.92em; font-weight: 700; }
 
 #page-main #vertrauen-info,
 #page-main #am-wechsel-info { display: none !important; }
- 
-.table-container { display: flex; align-items: stretch; gap: 6px; margin-top: 10px; }
-.table-wrapper { flex: 1; min-width: 0; overflow-x: auto; }
-table { width: 100%; margin-top: 0; border-collapse: collapse; font-size: 0.85em; }
-th, td { border: 1px solid var(--input-border); padding: 8px 5px; text-align: left; vertical-align: middle; }
-th { background: var(--table-head); }
-td a { text-decoration: none; color: var(--accent); font-weight: bold; } 
- 
-.wz-highlight td { background-color: #ffcccc !important; color: #900 !important; font-weight: bold; }
-[data-theme="dark"] .wz-highlight td { background-color: #5a1a1a !important; color: #ff9999 !important; }
- 
-.direction-arrow { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--result-bg); border-radius: 6px; padding: 8px 4px; font-weight: bold; color: var(--text-secondary); font-size: 0.8em; letter-spacing: 1px; box-sizing: border-box; display: none; }
+
+.table-container { display: flex; align-items: stretch; gap: 8px; margin-top: 14px; }
+.table-wrapper {
+    flex: 1; min-width: 0; overflow-x: auto; border-radius: var(--radius-md);
+    border: 1px solid var(--hairline); background: var(--bg-card);
+}
+table { width: 100%; margin-top: 0; border-collapse: collapse; font-size: 0.86rem; }
+th, td {
+    border: none; border-bottom: 1px solid var(--hairline);
+    padding: 11px 10px; text-align: left; vertical-align: middle;
+}
+th {
+    background: var(--table-head); font-weight: 600; font-size: 0.75rem;
+    text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-secondary);
+    position: sticky; top: 0;
+}
+td:last-child, th:last-child { font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: none; }
+td a { text-decoration: none; color: var(--accent); font-weight: 600; }
+
+.wz-highlight td { background-color: var(--danger-soft) !important; color: var(--danger) !important; font-weight: 700; }
+[data-theme="dark"] .wz-highlight td { background-color: rgba(255,69,58,0.18) !important; color: #FF8A80 !important; }
+
+.direction-arrow {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--result-bg); border-radius: 12px; padding: 10px 6px;
+    font-weight: 600; color: var(--text-secondary); font-size: 0.78rem;
+    letter-spacing: 0.02em; box-sizing: border-box; border: 1px solid var(--hairline);
+}
 .dir-text { writing-mode: vertical-rl; text-orientation: mixed; margin: 6px 0; }
-.arrow-icon { font-size: 1.3em; line-height: 1; }
- 
-.bar { margin-top: 15px; height: 16px; background: #444; border-radius: 8px; overflow: hidden; }
-.fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.3s; }
-.result { margin-top: 15px; padding: 12px; background: var(--result-bg); border-radius: 6px; border-left: 4px solid var(--accent); font-size: 0.9em; }
-.result p { margin: 5px 0; }
-#gps-info { font-size: 0.85em; background: var(--bg-card); padding: 10px; border: 1px solid var(--input-border); border-radius: 6px; margin-top: 10px; text-align: center; line-height: 1.4; }
-#gps-info.gps-info--laden { font-size: 0.76em; opacity: 0.55; padding: 5px 8px; border-style: dashed; color: var(--text-secondary); }
+.arrow-icon { font-size: 1.2em; line-height: 1; }
+
+.bar {
+    margin-top: 14px; height: 8px; background: var(--bg-fill);
+    border-radius: var(--radius-pill); overflow: hidden;
+}
+.fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.35s var(--ease); border-radius: inherit; }
+
+.result {
+    margin-top: 16px; padding: 16px; background: var(--result-bg);
+    border-radius: var(--radius-md); border: 1px solid var(--hairline);
+    border-left: 3px solid var(--accent); font-size: 0.92rem;
+}
+.result p { margin: 7px 0; }
+.result strong { color: var(--text-secondary); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; margin-right: 6px; }
+
+#gps-info {
+    font-size: 0.86rem; background: var(--bg-subtle); padding: 12px 14px;
+    border: 1px solid var(--hairline); border-radius: var(--radius-sm);
+    margin-top: 10px; text-align: center; line-height: 1.45;
+}
+#gps-info.gps-info--laden {
+    font-size: 0.78rem; opacity: 0.7; padding: 8px 10px;
+    border-style: dashed; color: var(--text-secondary);
+}
 #gps-info.gps-info--versteckt { display: none; }
-.nk-box { margin-top: 8px; padding: 10px; background: var(--bg-body); border: 1px solid var(--accent); border-radius: 6px; font-size: 0.9em; line-height: 1.5; text-align: left; }
- 
-/* MAP OVERLAY */
-#map-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background: var(--bg-body); z-index: 9999; display: none; flex-direction: column; overflow: hidden; }
-.map-header { flex-shrink: 0; padding: 12px 15px; background: var(--bg-card); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.2); z-index: 10000; }
-.map-header h3 { margin: 0; color: var(--text-secondary); font-size: 1.1em; }
-.map-header button { width: auto; margin: 0; padding: 8px 15px; background: #dc3545; font-size: 0.9em; }
+.nk-box {
+    margin-top: 8px; padding: 14px; background: var(--bg-subtle);
+    border: 1px solid var(--accent-soft); border-radius: var(--radius-sm);
+    font-size: 0.92rem; line-height: 1.5; text-align: left;
+}
+
+/* Map overlay */
+#map-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh;
+    background: var(--bg-body); z-index: 9999; display: none;
+    flex-direction: column; overflow: hidden;
+}
+.map-header {
+    flex-shrink: 0; padding: 12px 16px; background: var(--glass);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--glass-border); z-index: 10000;
+    backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+.map-header h3 {
+    margin: 0; color: var(--text-main); font-size: 1.05rem; font-weight: 650;
+    letter-spacing: -0.02em; line-height: 1.25;
+}
+.map-header button {
+    width: auto; margin: 0; min-height: 40px; padding: 8px 16px;
+    background: var(--danger); font-size: 0.88rem; border-radius: 12px;
+}
 #map-container { flex-grow: 1; position: relative; width: 100%; min-height: 0; }
 #karte { width: 100%; height: 100%; z-index: 10; }
-.center-pin { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); font-size: 45px; z-index: 1000; pointer-events: none; text-shadow: 0px 2px 5px rgba(0,0,0,0.5); }
-.map-footer { flex-shrink: 0; padding: 15px; background: var(--bg-card); box-shadow: 0 -2px 10px rgba(0,0,0,0.2); z-index: 10000; }
+.center-pin {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%);
+    font-size: 42px; z-index: 1000; pointer-events: none;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+}
+.map-footer {
+    flex-shrink: 0; padding: 14px 16px 18px; background: var(--glass);
+    border-top: 1px solid var(--glass-border); z-index: 10000;
+    backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35);
+    max-height: 46vh; overflow-y: auto;
+}
 #nk-map-result { display: none; margin-top: 10px; }
-.hilfs-box { font-size: 0.88em; line-height: 1.5; padding: 10px; background: var(--result-bg); border-radius: 6px; margin-top: 10px; }
-.hilfs-hinweis { font-size: 0.76em; color: var(--text-secondary); margin: 4px 0 0; padding: 0 2px; line-height: 1.45; opacity: 0.92; }
+
+.hilfs-box {
+    font-size: 0.88rem; line-height: 1.5; padding: 12px 14px;
+    background: var(--result-bg); border-radius: var(--radius-sm);
+    margin-top: 10px; border: 1px solid var(--hairline);
+}
+.hilfs-hinweis {
+    font-size: 0.78rem; color: var(--text-secondary); margin: 6px 0 0;
+    padding: 0 2px; line-height: 1.45; opacity: 0.95;
+}
 .hilfs-hinweis-item { display: inline; }
-.hilfs-hinweis-item + .hilfs-hinweis-item::before { content: " · "; opacity: 0.6; }
-.hilfs-box-infra { border-left: 3px solid var(--accent); padding: 8px 10px; font-size: 0.82em; }
-.infra-kompakt { display: flex; flex-direction: column; gap: 4px; }
-.infra-zeile { display: flex; gap: 6px; align-items: baseline; line-height: 1.35; }
+.hilfs-hinweis-item + .hilfs-hinweis-item::before { content: " · "; opacity: 0.5; }
+.hilfs-box-infra { border-left: 3px solid var(--accent); padding: 10px 12px; font-size: 0.84rem; }
+.infra-kompakt { display: flex; flex-direction: column; gap: 6px; }
+.infra-zeile { display: flex; gap: 8px; align-items: baseline; line-height: 1.35; }
 .infra-dir { flex: 0 0 auto; font-size: 0.92em; color: var(--text-secondary); min-width: 1.2em; }
 .infra-wert { flex: 1; }
-.infra-typ { font-weight: bold; font-size: 0.95em; }
-.infra-abstand { color: var(--text-secondary); font-size: 0.92em; }
-.hilfs-box-am { border: 1px solid var(--input-border); background: var(--bg-body); padding: 8px 10px; font-size: 0.82em; }
+.infra-typ { font-weight: 700; font-size: 0.95em; }
+.infra-abstand { color: var(--text-secondary); font-size: 0.9em; font-variant-numeric: tabular-nums; }
+.hilfs-box-am { border: 1px solid var(--hairline); background: var(--bg-subtle); padding: 10px 12px; font-size: 0.84rem; }
 
-/* POSITION PRÜFEN KARTE */
+/* Map labels */
 .pruef-gemeinde-label, .pruef-gemeinde-nachbar-label, .pruef-bab-label, .pruef-am-label, .pruef-wach-label, .pruef-gem-grenz-label, .pruef-grenz-km, .pruef-grenz-km-wach {
     background: none !important; border: none !important;
 }
 .pruef-gemeinde-label span {
-    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold;
-    color: #7c2d12; background: rgba(255,255,255,0.92); border: 2px solid #e67700; white-space: nowrap;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    color: #7c2d12; background: rgba(255,255,255,0.94); border: 1.5px solid #e67700; white-space: nowrap;
+    box-shadow: var(--shadow-sm);
 }
 .pruef-gemeinde-nachbar-label span {
-    display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold;
-    color: #1a365d; background: rgba(255,255,255,0.88); border: 1px solid #2b6cb0; white-space: nowrap;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    color: #1a365d; background: rgba(255,255,255,0.9); border: 1px solid #2b6cb0; white-space: nowrap;
+    box-shadow: var(--shadow-sm);
 }
 .pruef-bab-label span {
-    display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;
-    color: #fff; background: rgba(40,167,69,0.92); border: 1px solid #1e7e34; white-space: nowrap;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    display: inline-block; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 700;
+    color: #fff; background: rgba(52,199,89,0.92); border: 1px solid rgba(30,126,52,0.5); white-space: nowrap;
+    box-shadow: var(--shadow-sm);
 }
 .pruef-am-label span {
-    display: inline-block; padding: 2px 5px; border-radius: 3px; font-size: 10px; font-weight: bold;
-    color: #fff; background: rgba(220,53,69,0.92); border: 1px solid #a71d2a; max-width: 140px;
-    white-space: normal; line-height: 1.2; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    display: inline-block; padding: 3px 7px; border-radius: 7px; font-size: 10px; font-weight: 700;
+    color: #fff; background: rgba(255,59,48,0.92); border: 1px solid rgba(167,29,42,0.4); max-width: 140px;
+    white-space: normal; line-height: 1.2; text-align: center; box-shadow: var(--shadow-sm);
 }
 .pruef-wach-label span {
-    display: inline-block; padding: 2px 5px; border-radius: 3px; font-size: 10px; font-weight: bold;
-    color: #fff; background: rgba(13,110,253,0.92); border: 1px solid #0a58ca; max-width: 140px;
-    white-space: normal; line-height: 1.2; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    display: inline-block; padding: 3px 7px; border-radius: 7px; font-size: 10px; font-weight: 700;
+    color: #fff; background: rgba(0,113,227,0.92); border: 1px solid rgba(10,88,202,0.45); max-width: 140px;
+    white-space: normal; line-height: 1.2; text-align: center; box-shadow: var(--shadow-sm);
 }
 .pruef-gem-grenz-label span {
-    display: inline-block; padding: 1px 5px; border-radius: 3px; font-size: 10px; font-weight: bold;
-    color: #1a365d; background: rgba(255,255,255,0.9); border: 1px dashed #2b6cb0; white-space: nowrap;
+    display: inline-block; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 700;
+    color: #1a365d; background: rgba(255,255,255,0.92); border: 1px dashed #2b6cb0; white-space: nowrap;
 }
-.distanz-pin-marker { background: none !important; border: none !important; font-size: 36px; line-height: 1; text-shadow: 0 2px 5px rgba(0,0,0,0.45); }
-.distanz-pin-marker--start { filter: hue-rotate(85deg) saturate(1.4); }
-.distanz-pin-marker--ziel { filter: hue-rotate(-35deg) saturate(1.2); }
-.distanz-map-controls label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.9em; font-weight: normal; }
-.distanz-map-controls label input { width: auto; margin: 0; }
-#distanz-ergebnis { margin: 4px 0 8px; font-size: 1.05em; color: var(--text-secondary); text-align: center; }
+.distanz-pin-marker { background: none !important; border: none !important; font-size: 36px; line-height: 1; filter: drop-shadow(0 2px 5px rgba(0,0,0,0.4)); }
+.distanz-pin-marker--start { filter: hue-rotate(85deg) saturate(1.4) drop-shadow(0 2px 5px rgba(0,0,0,0.4)); }
+.distanz-pin-marker--ziel { filter: hue-rotate(-35deg) saturate(1.2) drop-shadow(0 2px 5px rgba(0,0,0,0.4)); }
+.distanz-map-controls label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 0.9em; font-weight: 500; min-height: 44px; }
+.distanz-map-controls label input { width: auto; margin: 0; min-height: auto; }
+#distanz-ergebnis { margin: 4px 0 8px; font-size: 1.1em; color: var(--accent); text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
 .distanz-map-controls { margin-top: 0; }
-.distanz-map-controls .distanz-btn-row { display: flex; gap: 8px; }
+.distanz-map-controls .distanz-btn-row { display: flex; gap: 10px; }
 .distanz-map-controls .distanz-btn-row button { flex: 1; margin-top: 0; }
-.distanz-map-controls .distanz-modus-row { display: flex; justify-content: center; gap: 16px; margin-bottom: 8px; }
+.distanz-map-controls .distanz-modus-row { display: flex; justify-content: center; gap: 18px; margin-bottom: 8px; }
 #distanz-hint { margin: 0 0 8px; font-size: 0.88em; text-align: center; color: var(--text-secondary); line-height: 1.4; }
 
 .pruef-grenz-km span {
-    display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: bold;
-    color: #333; background: rgba(255,255,255,0.85); border: 1px solid #dc3545;
+    display: inline-block; padding: 2px 5px; border-radius: 6px; font-size: 9px; font-weight: 700;
+    color: #1D1D1F; background: rgba(255,255,255,0.9); border: 1px solid var(--danger); font-variant-numeric: tabular-nums;
 }
 .pruef-grenz-km-wach span {
-    display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 9px; font-weight: bold;
-    color: #333; background: rgba(255,255,255,0.85); border: 1px solid #0d6efd;
+    display: inline-block; padding: 2px 5px; border-radius: 6px; font-size: 9px; font-weight: 700;
+    color: #1D1D1F; background: rgba(255,255,255,0.9); border: 1px solid var(--accent); font-variant-numeric: tabular-nums;
 }
 .pruef-ref-tooltip {
-    background: rgba(255,193,7,0.95) !important; color: #333 !important; font-weight: bold; font-size: 10px;
-    border: 1px solid #d39e00 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    background: rgba(255,214,10,0.95) !important; color: #1D1D1F !important; font-weight: 700; font-size: 10px;
+    border: 1px solid rgba(211,158,0,0.5) !important; box-shadow: var(--shadow-sm); border-radius: 6px !important;
 }
 .pruef-layer-toggle {
-    position: absolute; top: 10px; left: 10px; z-index: 1100;
-    background: rgba(255,255,255,0.94); border: 1px solid var(--input-border);
-    border-radius: 8px; padding: 8px 10px; font-size: 0.82em; line-height: 1.5;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.18); max-width: 170px;
+    position: absolute; top: 12px; left: 12px; z-index: 1100;
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 14px; padding: 10px 12px; font-size: 0.82em; line-height: 1.5;
+    box-shadow: var(--shadow-md); max-width: 180px;
     pointer-events: auto; touch-action: manipulation;
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
-[data-theme="dark"] .pruef-layer-toggle { background: rgba(30,30,30,0.92); }
-.pruef-layer-toggle label { display: flex; align-items: center; gap: 6px; cursor: pointer; margin: 2px 0; }
-.pruef-layer-toggle input { margin: 0; width: auto; }
+[data-theme="dark"] .pruef-layer-toggle { background: var(--glass); }
+.pruef-layer-toggle label { display: flex; align-items: center; gap: 8px; cursor: pointer; margin: 4px 0; min-height: 28px; }
+.pruef-layer-toggle input { margin: 0; width: auto; min-height: auto; }
 .pruef-legend {
-    position: absolute; bottom: 10px; left: 10px; right: 10px; z-index: 1100;
+    position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 1100;
     display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: center;
-    background: rgba(255,255,255,0.92); border: 1px solid var(--input-border);
-    border-radius: 8px; padding: 8px 12px; font-size: 0.78em;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    background: var(--glass); border: 1px solid var(--glass-border);
+    border-radius: 14px; padding: 10px 14px; font-size: 0.78em;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
 }
-[data-theme="dark"] .pruef-legend { background: rgba(30,30,30,0.9); }
+[data-theme="dark"] .pruef-legend { background: var(--glass); }
 .pruef-legend-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pruef-legend-swatch { width: 22px; height: 4px; border-radius: 2px; flex-shrink: 0; }
-.pruef-legend-swatch--fill { width: 14px; height: 14px; border-radius: 3px; border: 2px solid; background: transparent; }
+.pruef-legend-swatch--fill { width: 14px; height: 14px; border-radius: 4px; border: 2px solid; background: transparent; }
+
 .ort-anzeige { display: inline; }
 .ort-name { font-weight: 600; }
-.ort-name-klickbar { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.ort-name-klickbar { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; color: var(--accent); }
 .ort-zeile { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
 .bkm-doppel-badge {
     display: none; align-items: center; gap: 4px; flex-shrink: 0;
-    margin: 0; padding: 4px 10px; width: auto; font-size: 0.78em; font-weight: 600;
-    color: #92400e; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 999px;
-    cursor: pointer; line-height: 1.2;
+    margin: 0; padding: 5px 11px; width: auto; min-height: 28px; font-size: 0.76em; font-weight: 650;
+    color: #9A6700; background: var(--warning-soft); border: 1px solid rgba(255,159,10,0.35);
+    border-radius: var(--radius-pill); cursor: pointer; line-height: 1.2;
 }
-[data-theme="dark"] .bkm-doppel-badge { color: #fcd34d; background: #422006; border-color: #b45309; }
-.bkm-doppel-badge[aria-expanded="true"] { background: #fde68a; border-color: #d97706; }
+[data-theme="dark"] .bkm-doppel-badge { color: #FFD60A; background: rgba(255,214,10,0.12); border-color: rgba(255,214,10,0.28); }
+.bkm-doppel-badge[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--warning-soft); }
 .bkm-doppel-detail {
-    display: none; margin: 6px 0 0; padding: 8px 10px; font-size: 0.82em; line-height: 1.45;
-    background: var(--result-bg); border-left: 3px solid #f59e0b; border-radius: 4px;
+    display: none; margin: 8px 0 0; padding: 12px; font-size: 0.84em; line-height: 1.45;
+    background: var(--warning-soft); border-left: 3px solid var(--warning); border-radius: 0 10px 10px 0;
 }
-.bkm-doppel-detail ul { margin: 6px 0 0; padding-left: 18px; }
-.bkm-doppel-detail li { margin-bottom: 4px; }
-.bkm-doppel-detail li.bkm-doppel-wahl { cursor: pointer; }
-.bkm-doppel-detail li.bkm-doppel-wahl:hover { text-decoration: underline; }
-.bkm-doppel-detail li.bkm-doppel-aktiv { font-weight: 600; color: var(--accent); }
+.bkm-doppel-detail ul { margin: 8px 0 0; padding-left: 18px; }
+.bkm-doppel-detail li { margin-bottom: 6px; }
+.bkm-doppel-detail li.bkm-doppel-wahl { cursor: pointer; border-radius: 8px; padding: 4px 6px; margin-left: -6px; }
+.bkm-doppel-detail li.bkm-doppel-wahl:hover { background: rgba(255,255,255,0.35); text-decoration: none; }
+.bkm-doppel-detail li.bkm-doppel-aktiv { font-weight: 700; color: var(--accent); }
 
-/* FAHNDUNGSHILFE */
-.fahndung-modus-row {
-    display: flex; justify-content: center; gap: 18px; margin: 4px 0 8px;
-    padding: 10px; background: var(--result-bg); border-radius: 6px;
+/* Fahndungshilfe */
+.fahndung-seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 2px 0 14px;
+    padding: 4px; border: none; border-radius: 14px; overflow: hidden; background: var(--bg-fill);
 }
-.fahndung-modus-row label {
-    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
-    font-weight: bold; font-size: 0.95em;
+.fahndung-seg button {
+    margin: 0; border: none; border-radius: 11px; background: transparent; color: var(--text-main);
+    font-weight: 650; padding: 12px 8px; font-size: 0.92em; min-height: 44px;
 }
-.fahndung-modus-row input { width: auto; margin: 0; }
-.fahndung-block { margin-top: 4px; }
+.fahndung-seg button.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .fahndung-seg button.active { background: var(--bg-elevated); }
+.fahndung-section {
+    margin-top: 12px; padding: 14px; border: 1px solid var(--hairline);
+    border-radius: var(--radius-md); background: var(--result-bg);
+}
+.fahndung-section-title {
+    margin: 0 0 10px; font-size: 0.72rem; font-weight: 650; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--text-secondary);
+}
+.fahndung-block { margin-top: 0; }
 .fahndung-block.versteckt { display: none; }
 .fahndung-vorschlaege {
-    margin-top: 6px; border: 1px solid var(--input-border); border-radius: 6px;
-    max-height: 180px; overflow-y: auto; background: var(--bg-body); display: none;
+    margin-top: 8px; border: 1px solid var(--hairline); border-radius: 12px;
+    max-height: 168px; overflow-y: auto; background: var(--bg-card); display: none;
+    box-shadow: var(--shadow-sm);
 }
 .fahndung-vorschlag {
-    display: block; width: 100%; margin: 0; padding: 10px 12px; text-align: left;
-    background: transparent; color: var(--text-main); border: none; border-bottom: 1px solid var(--input-border);
-    border-radius: 0; font-weight: normal; font-size: 0.88em; cursor: pointer;
+    display: block; width: 100%; margin: 0; padding: 12px 14px; text-align: left;
+    background: transparent; color: var(--text-main); border: none; border-bottom: 1px solid var(--hairline);
+    border-radius: 0; font-weight: 400; font-size: 0.88em; cursor: pointer; line-height: 1.35; min-height: 44px;
 }
 .fahndung-vorschlag:last-child { border-bottom: none; }
-.fahndung-vorschlag:hover { background: var(--result-bg); filter: none; }
+.fahndung-vorschlag:hover { background: var(--bg-fill); filter: none; }
 .fahndung-meta {
-    margin-top: 8px; font-size: 0.85em; color: var(--text-secondary); text-align: center; line-height: 1.4;
+    margin-top: 10px; font-size: 0.86em; color: var(--text-secondary); text-align: left; line-height: 1.4;
+    padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--bg-card); border-radius: 0 10px 10px 0;
 }
 .fahndung-form-row {
-    display: flex; justify-content: center; gap: 16px; margin: 8px 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 10px 0 0;
+    padding: 4px; border: none; border-radius: 12px; overflow: hidden; background: var(--bg-fill);
 }
 .fahndung-form-row label {
-    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.9em;
+    display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    font-size: 0.88em; font-weight: 600; margin: 0; padding: 11px 6px; background: transparent;
+    border-radius: 10px; min-height: 44px;
 }
-.fahndung-form-row input { width: auto; margin: 0; }
-.fahndung-slider-wrap { margin-top: 8px; }
+.fahndung-form-row label:has(input:checked),
+.fahndung-form-row label.is-active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .fahndung-form-row label:has(input:checked),
+[data-theme="dark"] .fahndung-form-row label.is-active { background: var(--bg-elevated); }
+.fahndung-form-row input { width: auto; margin: 0; min-height: auto; accent-color: var(--accent); }
+.fahndung-slider-wrap { margin-top: 12px; }
 .fahndung-slider-wrap label {
-    display: block; font-size: 0.88em; font-weight: bold; color: var(--text-secondary); margin-bottom: 4px;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+    font-size: 0.84em; font-weight: 650; color: var(--text-secondary); margin-bottom: 8px;
 }
 .fahndung-slider-wrap input[type="range"] {
-    width: 100%; margin: 0; padding: 0; accent-color: var(--accent);
+    width: 100%; margin: 0; padding: 0; min-height: 28px; accent-color: var(--accent);
+    border: none; background: transparent; box-shadow: none;
 }
+.fahndung-em-namen { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.fahndung-em-row {
+    display: flex; align-items: center; gap: 10px; background: var(--bg-card);
+    border: 1px solid var(--hairline); border-radius: 12px; padding: 4px 10px 4px 12px;
+}
+.fahndung-em-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.fahndung-em-row input { margin: 0; border: none; background: transparent; padding: 10px 4px; width: 100%; min-height: 40px; box-shadow: none; }
 .fahndung-em-pool {
-    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 36px;
-    padding: 8px; border: 1px dashed var(--input-border); border-radius: 6px; background: var(--bg-body);
+    display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px;
+    padding: 10px; border: 1px solid var(--hairline); border-radius: 12px; background: var(--bg-card);
 }
 .fahndung-em-chip {
-    display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;
-    background: var(--accent); color: #fff; border-radius: 16px; font-size: 0.82em;
-    font-weight: 700; cursor: grab; user-select: none; touch-action: none;
+    display: inline-flex; align-items: center; gap: 5px; padding: 8px 12px;
+    background: var(--accent); color: #fff; border-radius: var(--radius-pill); font-size: 0.8em;
+    font-weight: 650; cursor: grab; user-select: none; border: 2px solid transparent;
+    box-shadow: 0 1px 3px rgba(0,113,227,0.25); min-height: 34px;
 }
-.fahndung-em-chip.dragging { opacity: 0.55; }
-.fahndung-zone-label {
-    background: none !important; border: none !important;
+.fahndung-em-chip.selected { border-color: var(--warning); box-shadow: 0 0 0 3px var(--warning-soft); }
+.fahndung-em-chip.assigned-elsewhere { opacity: 0.55; background: #8E8E93; box-shadow: none; }
+.fahndung-em-chip.dragging { opacity: 0.4; }
+.fahndung-em-chip .chip-x {
+    width: auto; margin: 0; padding: 0 0 0 4px; background: transparent; color: inherit;
+    border: none; font-size: 1em; line-height: 1; cursor: pointer; font-weight: 700; min-height: auto;
 }
+.fahndung-em-chip .chip-x:hover { filter: brightness(1.15); }
+.fahndung-zone-label { background: none !important; border: none !important; }
 .fahndung-zone-label span {
-    display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;
-    color: #fff; background: rgba(0,0,0,0.72); white-space: nowrap;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    display: inline-block; padding: 5px 9px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    color: #fff; background: rgba(29,29,31,0.82); white-space: nowrap; max-width: 160px;
+    overflow: hidden; text-overflow: ellipsis; box-shadow: var(--shadow-sm);
 }
-.fahndung-map-controls { margin-top: 0; }
-.fahndung-map-controls .fahndung-map-em {
-    max-height: 120px; overflow-y: auto; margin-top: 8px;
+.fahndung-map-controls { margin-top: 0; max-height: none; overflow: visible; }
+.fahndung-map-hint {
+    margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--result-bg);
+    font-size: 0.84em; color: var(--text-secondary); line-height: 1.4; text-align: left;
+    border: 1px solid var(--hairline);
 }
-.fahndung-zone-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.fahndung-map-hint strong { color: var(--text-main); }
+.fahndung-map-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin: 10px 0 8px;
+}
+.fahndung-map-toolbar .setting-label { font-size: 0.86em; margin: 0; }
+.fahndung-zone-list { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .fahndung-zone-drop {
-    min-height: 38px; padding: 6px 8px; border: 1px dashed var(--input-border);
-    border-radius: 6px; background: var(--result-bg); font-size: 0.82em;
+    min-height: 64px; padding: 10px; border: 1px solid var(--hairline);
+    border-radius: 12px; background: var(--bg-card); font-size: 0.82em;
+    border-left-width: 4px; transition: border-color 0.2s var(--ease), background 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-.fahndung-zone-drop.drag-over { border-color: var(--accent); background: var(--bg-body); }
-.fahndung-zone-drop strong { display: block; margin-bottom: 4px; color: var(--text-secondary); }
-.fahndung-zone-ems { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
-html.schrift-gross .fahndung-modus-row label { font-size: 1em; }
-html.schrift-gross .fahndung-em-chip { font-size: 0.9em; }
- 
-/* FUSSEILE – entfernt, Links in Sidebar */
-/* INFOTEXTE */
-.info-text p { margin-bottom: 12px; }
-.info-text a { color: var(--accent); text-decoration: none; }
+.fahndung-zone-drop.drag-over,
+.fahndung-zone-drop.await-assign {
+    border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.fahndung-zone-drop .zone-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px;
+}
+.fahndung-zone-drop .zone-head strong { color: var(--text-main); font-size: 0.9em; }
+.fahndung-zone-drop .zone-count { font-size: 0.75em; color: var(--text-secondary); font-weight: 600; }
+.fahndung-zone-ems { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.fahndung-zone-empty { color: var(--text-secondary); font-size: 0.78em; font-style: italic; opacity: 0.85; }
+.fahndung-liste-wrap {
+    margin-top: 10px; max-height: 220px; overflow: auto; border: 1px solid var(--hairline);
+    border-radius: 12px; background: var(--bg-card);
+}
+.fahndung-liste-wrap table { margin: 0; }
+.fahndung-cta { margin-top: 14px; }
+html.schrift-gross .fahndung-seg button { font-size: 1em; }
+html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
+@media (max-width: 420px) {
+    .fahndung-zone-list { grid-template-columns: 1fr; }
+}
+
+.info-text p { margin-bottom: 14px; color: var(--text-main); }
+.info-text a { color: var(--accent); text-decoration: none; font-weight: 500; }
 .info-text a:hover { text-decoration: underline; }
-.info-text ul { padding-left: 20px; margin-top: 5px; }
-.info-text li { margin-bottom: 8px; }
+.info-text ul { padding-left: 20px; margin-top: 6px; color: var(--text-secondary); }
+.info-text li { margin-bottom: 10px; }
+
+/* Leaflet tweaks inside theme */
+.leaflet-control-layers,
+.leaflet-bar a {
+    border-radius: 12px !important;
+    border: 1px solid var(--hairline) !important;
+    box-shadow: var(--shadow-sm) !important;
+}
+
+/* ========== Desktop layout ========== */
+@media (min-width: 900px) {
+    .app-main {
+        padding: 28px 36px 40px;
+        gap: 22px;
+    }
+    .card {
+        max-width: 1080px;
+        padding: 28px 32px 32px;
+        border-radius: 20px;
+    }
+    h2 {
+        font-size: 1.7rem;
+        margin-bottom: 22px;
+        text-align: left;
+        padding: 0 52px 0 52px;
+    }
+
+    /* 2-column main page: controls left, table/infra right
+       !important beats JS inline display:block; keep display:none when hidden */
+    #page-main {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+        column-gap: 28px;
+        row-gap: 0;
+        align-items: start;
+    }
+    #page-main[style*="display: none"],
+    #page-main[style*="display:none"] {
+        display: none !important;
+    }
+    #page-main > .menu-switch,
+    #page-main > .theme-switch,
+    #page-main > .home-switch {
+        grid-column: 1 / -1;
+    }
+    #page-main > h2,
+    #page-main > .wache-buttons {
+        grid-column: 1 / -1;
+    }
+    #page-main > #autobahn,
+    #page-main > #km,
+    #page-main > #richtung,
+    #page-main > #gpsBtn,
+    #page-main > #gps-info,
+    #page-main > #grenzfall-warnungen,
+    #page-main > .result,
+    #page-main > #bereich-info,
+    #page-main > #naechste-infra,
+    #page-main > #am-wechsel-info {
+        grid-column: 1;
+    }
+    #page-main > .table-container {
+        grid-column: 2;
+        grid-row: 3 / span 40;
+        margin-top: 0;
+        position: sticky;
+        top: 20px;
+        max-height: calc(100dvh - 40px);
+        align-self: start;
+    }
+    #page-main > .table-wrapper,
+    #page-main > .table-container .table-wrapper {
+        max-height: calc(100dvh - 80px);
+        overflow: auto;
+    }
+    #page-main > #naechste-infra {
+        margin-top: 12px;
+    }
+
+    #page-duessel,
+    #page-wegzeit,
+    #page-fahndung {
+        max-width: 920px;
+    }
+
+    .wache-buttons { justify-content: flex-start; }
+    .wache-btn { flex: 0 1 auto; min-width: 110px; padding: 10px 16px; }
+
+    .map-footer { max-height: 38vh; padding: 16px 22px 20px; }
+    .map-header { padding: 14px 22px; }
+    .fahndung-zone-list { grid-template-columns: 1fr 1fr 1fr; }
+    .pruef-layer-toggle { top: 16px; left: 16px; }
+    .pruef-legend { left: 16px; right: 16px; bottom: 16px; }
+}
+
+@media (min-width: 1200px) {
+    .card { max-width: 1180px; }
+    #page-main { column-gap: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+    }
+}
+
 </style>
 <script>
 try { if (localStorage.getItem('schriftGross') === '1') document.documentElement.classList.add('schrift-gross'); } catch (e) {}
@@ -460,19 +892,23 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
             </div>
         </div>
         <div id="fahndung-map-controls" class="fahndung-map-controls" style="display:none;">
-            <div class="fahndung-form-row">
+            <div id="fahndung-map-form-row" class="fahndung-form-row">
                 <label><input type="radio" name="fahndung_map_form" value="kreis" checked onchange="setzeFahndungForm('kreis')"> Kreis</label>
                 <label><input type="radio" name="fahndung_map_form" value="quadrat" onchange="setzeFahndungForm('quadrat')"> Quadrat</label>
             </div>
             <div class="fahndung-slider-wrap">
-                <label for="fahndung-map-radius">Radius: <span id="fahndung-map-radius-label">500 m</span></label>
+                <label for="fahndung-map-radius"><span id="fahndung-map-radius-title">Radius</span><span id="fahndung-map-radius-label">500 m</span></label>
                 <input type="range" id="fahndung-map-radius" min="100" max="5000" step="50" value="500" oninput="setzeFahndungRadius(this.value)">
             </div>
-            <div class="fahndung-map-em">
-                <div class="aml-label" style="margin-top:6px;">EM zuordnen (ziehen oder antippen)</div>
-                <div id="fahndung-map-em-pool" class="fahndung-em-pool"></div>
-                <div id="fahndung-map-zone-list" class="fahndung-zone-list"></div>
+            <div class="fahndung-map-toolbar">
+                <span class="setting-label">Mehrfachzuweisung</span>
+                <button type="button" class="toggle-switch" id="toggle-fahndungMehrfachMap" onclick="toggleFahndungMehrfach()" aria-pressed="false">Off</button>
             </div>
+            <p id="fahndung-map-hint" class="fahndung-map-hint">EM antippen, dann Bereich wählen – oder per Drag &amp; Drop zuordnen.</p>
+            <div class="fahndung-section-title">Verfügbare EM</div>
+            <div id="fahndung-map-em-pool" class="fahndung-em-pool"></div>
+            <div class="fahndung-section-title" style="margin-top:10px;">Bereiche</div>
+            <div id="fahndung-map-zone-list" class="fahndung-zone-list"></div>
         </div>
         <div id="nk-map-result"></div>
     </div>
@@ -639,32 +1075,33 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
 
 <div class="card" id="page-fahndung" style="display:none;">
     <h2>Fahndungshilfe</h2>
-    <div class="fahndung-modus-row">
-        <label><input type="radio" name="fahndung_modus" value="stadt" checked onchange="wechsleFahndungModus('stadt')"> Stadt</label>
-        <label><input type="radio" name="fahndung_modus" value="bab" onchange="wechsleFahndungModus('bab')"> BAB</label>
+    <div class="fahndung-seg" role="tablist" aria-label="Fahndungsmodus">
+        <button type="button" id="fahndung-tab-stadt" class="active" onclick="wechsleFahndungModus('stadt')">Stadt</button>
+        <button type="button" id="fahndung-tab-bab" onclick="wechsleFahndungModus('bab')">BAB</button>
     </div>
 
-    <div id="fahndung-block-stadt" class="fahndung-block">
+    <div id="fahndung-block-stadt" class="fahndung-block fahndung-section">
+        <div class="fahndung-section-title">Adresse</div>
         <input id="fahndung-adresse" placeholder="Adresse oder Ort eingeben" autocomplete="street-address" oninput="sucheFahndungAdresseDebounced()">
         <div id="fahndung-vorschlaege" class="fahndung-vorschlaege"></div>
         <div id="fahndung-adresse-meta" class="fahndung-meta" style="display:none;"></div>
     </div>
 
-    <div id="fahndung-block-bab" class="fahndung-block versteckt">
+    <div id="fahndung-block-bab" class="fahndung-block fahndung-section versteckt">
+        <div class="fahndung-section-title">Autobahn &amp; Kilometer</div>
         <select id="fahndung-bab" onchange="onFahndungBabWechsel()"></select>
         <input id="fahndung-km" placeholder="Kilometer eingeben oder aus Liste wählen" inputmode="decimal" oninput="onFahndungKmEingabe()">
-        <div class="table-container" style="margin-top:10px;">
-            <div class="table-wrapper">
-                <table>
-                    <thead><tr><th>Typ</th><th>Anschlussstelle</th><th>Km</th></tr></thead>
-                    <tbody id="fahndung-liste"></tbody>
-                </table>
-            </div>
+        <div class="fahndung-liste-wrap">
+            <table>
+                <thead><tr><th>Typ</th><th>Anschlussstelle</th><th>Km</th></tr></thead>
+                <tbody id="fahndung-liste"></tbody>
+            </table>
         </div>
     </div>
 
-    <div id="fahndung-em-block" style="display:none;">
-        <label class="aml-label" for="fahndung-em-anzahl">Anzahl EM</label>
+    <div id="fahndung-em-block" class="fahndung-section" style="display:none;">
+        <div class="fahndung-section-title">Einsatzmittel &amp; Bereich</div>
+        <label class="aml-label" for="fahndung-em-anzahl" style="margin-top:0;">Anzahl EM</label>
         <select id="fahndung-em-anzahl" onchange="aktualisiereFahndungEmAnzahl()">
             <option value="1">1</option>
             <option value="2" selected>2</option>
@@ -674,17 +1111,23 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
             <option value="6">6</option>
             <option value="8">8</option>
         </select>
-        <div class="fahndung-form-row">
+        <div id="fahndung-page-form-row" class="fahndung-form-row">
             <label><input type="radio" name="fahndung_form" value="kreis" checked onchange="setzeFahndungForm('kreis')"> Kreis</label>
             <label><input type="radio" name="fahndung_form" value="quadrat" onchange="setzeFahndungForm('quadrat')"> Quadrat</label>
         </div>
         <div class="fahndung-slider-wrap">
-            <label for="fahndung-radius">Fahndungsradius: <span id="fahndung-radius-label">500 m</span></label>
+            <label for="fahndung-radius"><span id="fahndung-radius-title">Fahndungsradius</span><span id="fahndung-radius-label">500 m</span></label>
             <input type="range" id="fahndung-radius" min="100" max="5000" step="50" value="500" oninput="setzeFahndungRadius(this.value)">
         </div>
-        <div class="aml-label">EM-Liste (Namen optional anpassen)</div>
-        <div id="fahndung-em-namen" class="fahndung-em-pool"></div>
-        <button type="button" onclick="oeffneFahndungKarte()">🗺️ Fahndungsbereich auf Karte</button>
+        <div class="setting-row" style="margin-top:8px; padding:10px 0;">
+            <span class="setting-label">Mehrfachzuweisung erlauben</span>
+            <div class="setting-toggle">
+                <button type="button" class="toggle-switch" id="toggle-fahndungMehrfach" onclick="toggleFahndungMehrfach()" aria-pressed="false">Off</button>
+            </div>
+        </div>
+        <div class="fahndung-section-title" style="margin-top:6px;">EM-Namen</div>
+        <div id="fahndung-em-namen" class="fahndung-em-namen"></div>
+        <button type="button" class="fahndung-cta" onclick="oeffneFahndungKarte()">🗺️ Fahndungsbereich auf Karte</button>
     </div>
     <button class="btn-action" onclick="showPage('page-main')">Zurück zur Hauptseite</button>
 </div>
@@ -819,6 +1262,8 @@ let fahndungMapLayer = null;
 let fahndungAdresseTimer = null;
 let fahndungDragEm = null;
 let fahndungSelectedEm = null;
+let fahndungMehrfach = false;
+let fahndungFitOnce = true;
 const FAHNDUNG_FARBEN = ["#007BFF", "#28a745", "#dc3545", "#fd7e14", "#6f42c1", "#20c997", "#e83e8c", "#6c757d"];
 if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
    document.documentElement.setAttribute("data-theme", "dark");
@@ -1450,17 +1895,18 @@ function bereichereGpsKandidat(pt, hit) {
 function waehleGpsStrassenKandidat(pt, kandidaten, acc) {
     if (!kandidaten || !kandidaten.length) return null;
 
-    // Manueller Straßenwechsel bleibt sticky, sonst springt GPS sofort zurück.
+    // Nur kurz sticky nach explizitem Nutzer-Wechsel – sonst immer GPS-Nähe.
     if (manuellerFokus && (erzwungenerFokus || Date.now() < fokusStickyUntil)) {
         let focusSticky = waehleStrassenKandidat(pt, manuellerFokus, 2.5);
         if (focusSticky) {
-            erzwungenerFokus = false;
-            return bereichereGpsKandidat(pt, focusSticky);
+            // Bei klarem Abstand zur näheren Autobahn trotzdem GPS-Nähe gewinnen lassen
+            let nearer = kandidaten.slice().sort((a, b) => a.dist - b.dist)[0];
+            if (!nearer || !nearer.name.startsWith("A") || focusSticky.name === nearer.name ||
+                focusSticky.dist <= nearer.dist + 0.08) {
+                erzwungenerFokus = false;
+                return bereichereGpsKandidat(pt, focusSticky);
+            }
         }
-    }
-    if (manuellerFokus) {
-        let soft = waehleStrassenKandidat(pt, manuellerFokus, 1.5);
-        if (soft && soft.dist <= 0.85) return bereichereGpsKandidat(pt, soft);
     }
 
     let sorted = kandidaten.slice().sort((a, b) => a.dist - b.dist);
@@ -1469,22 +1915,22 @@ function waehleGpsStrassenKandidat(pt, kandidaten, acc) {
     let pool;
     if (nearest.name.startsWith("A")) {
         pool = sorted.filter(k => k.name.startsWith("A"));
-    } else if (nearestBab && nearestBab.dist <= nearest.dist + 0.15) {
+    } else if (nearestBab && nearestBab.dist <= nearest.dist + 0.12) {
         pool = sorted.filter(k => k.name.startsWith("A"));
     } else {
         return bereichereGpsKandidat(pt, nearest);
     }
 
+    // Konfliktautobahnen: immer die geometrisch nächste zur GPS-Position
     pool.sort((a, b) => a.dist - b.dist);
     let best = bereichereGpsKandidat(pt, pool[0]);
 
+    // Leichte Hysterese nur bei fast gleichem Abstand (< 40 m), um Zittern zu vermeiden
     if (lastGpsStrasse && lastGpsBkm > 0 && best.name !== lastGpsStrasse) {
         let prevHit = pool.find(k => k.name === lastGpsStrasse);
         if (prevHit) {
             let prev = bereichereGpsKandidat(pt, prevHit);
-            let prevBkm = berechneGoldgriffBKM(pt, prev.name, prev.feature);
-            if (prevBkm <= 0) prevBkm = berechneGoldgriffBKM(pt, prev.name, null);
-            if (prevBkm > 0 && Math.abs(prevBkm - lastGpsBkm) < 8 && prev.dist <= best.dist + 0.45) {
+            if (prev.dist <= best.dist + 0.04) {
                 return prev;
             }
         }
@@ -1828,8 +2274,16 @@ function wechsleWache(wacheName, triggerEvent = false, autobahnToSelect = null, 
     if(typeof updateWzUI === 'function') updateWzUI(); 
 }
  
+function holeLivePositionsAnker() {
+    if (letzteLat !== 0 && letzteLon !== 0) return turf.point([letzteLon, letzteLat]);
+    if (aktiveLat !== 0 && aktiveLon !== 0) return turf.point([aktiveLon, aktiveLat]);
+    return null;
+}
+
 function holeKmAnkerKoordinaten() {
-    if (letzteLat !== 0 && letzteLon !== 0) return [letzteLon, letzteLat];
+    let live = holeLivePositionsAnker();
+    if (live) return turf.getCoord(live);
+    // Nur Fallback ohne GPS/Position (manuelle Eingabe ohne Kontext)
     if (wachenAnker[aktuelleWache]) return wachenAnker[aktuelleWache];
     return wachenAnker["Hilden"] || [6.95, 51.17];
 }
@@ -1842,13 +2296,14 @@ function holeBkmKorridorAnker(autobahn, km) {
 }
 
 function holeKontextAnkerPt(strName, km, pt) {
+    if (pt) return pt;
+    let live = holeLivePositionsAnker();
+    if (live) return live;
     let korridor = holeBkmKorridorAnker(strName, km);
     if (korridor) return korridor;
-    if (pt) return pt;
     if (aktiveLat !== 0 && strName === aktiveStrasse && Math.abs(aktiveKM - km) <= 1.5) {
         return turf.point([aktiveLon, aktiveLat]);
     }
-    if (letzteLat !== 0) return turf.point([letzteLon, letzteLat]);
     return turf.point(holeKmAnkerFuerAutobahn(strName, km));
 }
 
@@ -1858,9 +2313,17 @@ function koordinateImKorridor(strName, km, pt) {
 }
 
 function holeKmAnkerFuerAutobahn(strName, km) {
-    if (strName && km > 0) {
-        let wache = findeWacheFuerAutobahnKm(strName, km, null);
-        if (wache && wachenAnker[wache]) return wachenAnker[wache];
+    let live = holeLivePositionsAnker();
+    if (live) return turf.getCoord(live);
+    // Ohne Live-Position: KM-Nähe über Referenzpunkte, nicht über fixe Wachenanker
+    if (strName && km > 0 && referenzPunkte.length) {
+        try {
+            let mitKm = referenzPunkteMitKm(holeReferenzFuerStrasse(strName));
+            if (mitKm.length) {
+                let nahe = mitKm.slice().sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km))[0];
+                if (nahe && nahe.coord) return nahe.coord.slice();
+            }
+        } catch (e) {}
     }
     if (wachenAnker[aktuelleWache]) return wachenAnker[aktuelleWache];
     return holeKmAnkerKoordinaten();
@@ -1894,7 +2357,7 @@ function clustereReferenzPunkte(mitKm) {
 function waehleReferenzCluster(mitKm, pt, strName, hintKm, feature) {
     let clusters = clustereReferenzPunkte(mitKm);
     if (clusters.length === 1) return clusters[0];
-    let anchorPt = pt || turf.point(holeKmAnkerKoordinaten());
+    let anchorPt = pt || holeLivePositionsAnker() || turf.point(holeKmAnkerKoordinaten());
 
     let scored = clusters.map(c => {
         let minDistGeo = Math.min(...c.map(p => turf.distance(anchorPt, turf.point(p.coord), { units: "kilometers" })));
@@ -1912,18 +2375,6 @@ function waehleReferenzCluster(mitKm, pt, strName, hintKm, feature) {
             });
             score -= align * 2;
         }
-        if (strName) {
-            for (let wache in datenWachen) {
-                let g = datenWachen[wache].grenzen[strName];
-                if (!g) continue;
-                let midKm = (cMin + cMax) / 2;
-                if (midKm >= g[0] - 3 && midKm <= g[1] + 3) {
-                    let wDist = turf.distance(anchorPt, turf.point(wachenAnker[wache] || holeKmAnkerKoordinaten()), { units: "kilometers" });
-                    score += wDist * 0.15;
-                    if (wache === aktuelleWache) score -= 5;
-                }
-            }
-        }
         return { c, score };
     });
     scored.sort((a, b) => a.score - b.score);
@@ -1935,9 +2386,8 @@ function wacheDecktPositionGeografisch(wache, strName, bkm, pt) {
     let g = datenWachen[wache]?.grenzen?.[strName];
     if (!g) return false;
     if (bkm < Math.min(...g) || bkm > Math.max(...g)) return false;
-    let wacheAnchor = wachenAnker[wache] ? turf.point(wachenAnker[wache]) : null;
-    if (!wacheAnchor) return true;
-    let erwartet = holeKoordinateFuerKM(strName, bkm, wacheAnchor, { kmOnly: true });
+    // Erwartete KM-Lage relativ zur Live-/GPS-Position, nicht über fixe Wachenanker
+    let erwartet = holeKoordinateFuerKM(strName, bkm, pt, { kmOnly: true });
     if (!erwartet) return true;
     return turf.distance(pt, turf.point(erwartet), { units: "kilometers" }) <= 15;
 }
@@ -1959,9 +2409,16 @@ function findeWacheFuerAutobahnKm(strName, bkm, pt) {
     }
     if (kandidaten.length === 0) return null;
     if (kandidaten.length === 1) return kandidaten[0];
-    if (!pt) return kandidaten.includes(aktuelleWache) ? aktuelleWache : kandidaten[0];
+    if (!pt) {
+        let live = holeLivePositionsAnker();
+        if (!live) return kandidaten.includes(aktuelleWache) ? aktuelleWache : kandidaten[0];
+        pt = live;
+    }
 
+    // Bei Konflikten: Wache mit KM-Lage am nächsten zur GPS-/Live-Position
     let scored = kandidaten.map(wache => {
+        let erwartet = holeKoordinateFuerKM(strName, bkm, pt, { kmOnly: true });
+        let geoDist = erwartet ? turf.distance(pt, turf.point(erwartet), { units: "kilometers" }) : 99;
         let lineDist = 99;
         holeStrassenFeatures(strName).forEach(f => {
             try {
@@ -1969,8 +2426,7 @@ function findeWacheFuerAutobahnKm(strName, bkm, pt) {
                 if (d < lineDist) lineDist = d;
             } catch (e) {}
         });
-        let ankerDist = turf.distance(pt, turf.point(wachenAnker[wache] || holeKmAnkerKoordinaten()), { units: "kilometers" });
-        return { wache, score: lineDist * 50 + ankerDist };
+        return { wache, score: geoDist * 8 + lineDist * 40 };
     });
     scored.sort((a, b) => a.score - b.score);
     return scored[0].wache;
@@ -2014,37 +2470,22 @@ function waehleKmCluster(mitKm, km, pt, strName, opts) {
 }
 
 function holeBkmInterpolationsAnker(strName, km) {
+    // Priorität: Live-GPS/Position vor gespeichertem Korridor – keine fixen Wachenanker
+    let live = holeLivePositionsAnker();
+    if (live) return live;
     let bkm = holeBkmKorridorAnker(strName, km);
     if (bkm) return bkm;
     if (aktiveLat !== 0 && strName === aktiveStrasse && Math.abs(aktiveKM - km) <= 1.5) {
         return turf.point([aktiveLon, aktiveLat]);
     }
-    if (aktuelleWache) {
-        let gAkt = datenWachen[aktuelleWache]?.grenzen?.[strName];
-        if (gAkt && km >= Math.min(...gAkt) && km <= Math.max(...gAkt) && wachenAnker[aktuelleWache]) {
-            return turf.point(wachenAnker[aktuelleWache]);
+    // Fallback: nächster Referenzpunkt zum angefragten KM (geo), ohne Wachenanker
+    try {
+        let mitKm = referenzPunkteMitKm(holeReferenzFuerStrasse(strName));
+        if (mitKm.length) {
+            let nahe = mitKm.slice().sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km))[0];
+            if (nahe && nahe.coord) return turf.point(nahe.coord);
         }
-    }
-    // Mehrere Wachen mit gleichem KM-Band (A59): geografisch nächsten Wachenanker wählen
-    let kandidaten = [];
-    for (let wache in datenWachen) {
-        let g = datenWachen[wache].grenzen[strName];
-        if (g && km >= Math.min(...g) && km <= Math.max(...g) && wachenAnker[wache]) {
-            kandidaten.push(wache);
-        }
-    }
-    if (kandidaten.length === 1) return turf.point(wachenAnker[kandidaten[0]]);
-    if (kandidaten.length > 1) {
-        let refPt = letzteLat !== 0 ? turf.point([letzteLon, letzteLat]) : null;
-        if (refPt) {
-            kandidaten.sort((a, b) =>
-                turf.distance(refPt, turf.point(wachenAnker[a])) - turf.distance(refPt, turf.point(wachenAnker[b]))
-            );
-            return turf.point(wachenAnker[kandidaten[0]]);
-        }
-        if (kandidaten.includes(aktuelleWache)) return turf.point(wachenAnker[aktuelleWache]);
-        return turf.point(wachenAnker[kandidaten[0]]);
-    }
+    } catch (e) {}
     return turf.point(holeKmAnkerKoordinaten());
 }
 
@@ -2171,13 +2612,20 @@ function waehleReferenzGeoKette(mitKm, km, strName, opts) {
     let pool = passend.length > 0 ? passend : groups.filter(c => c.some(p => Math.abs(p.km - km) <= 4));
     if (!pool.length) pool = groups;
 
-    let anchorPt = opts.pt;
+    let anchorPt = opts.pt || holeLivePositionsAnker();
     if (!anchorPt) anchorPt = turf.point(holeKmAnkerFuerAutobahn(strName, km));
 
+    // Bei mehreren Ketten/Korridoren (2× BKM): immer die GPS-/Live-nächste wählen
     pool.sort((a, b) => {
         let distA = Math.min(...a.map(p => turf.distance(anchorPt, turf.point(p.coord), { units: "kilometers" })));
         let distB = Math.min(...b.map(p => turf.distance(anchorPt, turf.point(p.coord), { units: "kilometers" })));
-        if (Math.abs(distA - distB) < 2) return b.length - a.length;
+        if (Math.abs(distA - distB) < 0.35) {
+            // Bei fast gleicher Nähe: KM-Fenster um Ziel-km bevorzugen, dann längere Kette
+            let hitA = a.some(p => Math.abs(p.km - km) <= 0.6) ? 0 : 1;
+            let hitB = b.some(p => Math.abs(p.km - km) <= 0.6) ? 0 : 1;
+            if (hitA !== hitB) return hitA - hitB;
+            return b.length - a.length;
+        }
         return distA - distB;
     });
     return pool[0] || sorted;
@@ -2191,13 +2639,13 @@ function holeKoordinateFuerKM(autobahn, km, pt, opts) {
 
     let mitKm = referenzPunkteMitKm(passende);
     if (mitKm && mitKm.length > 1) mitKm.sort((a, b) => a.km - b.km || a.coord[0] - b.coord[0]);
+    let live = holeLivePositionsAnker();
     let anchorPt;
     if (opts.kmOnly) {
-        anchorPt = pt || holeBkmKorridorAnker(autobahn, km) || holeBkmInterpolationsAnker(autobahn, km);
+        // Live-GPS vor gespeichertem Korridoranker / Fallbacks
+        anchorPt = pt || live || holeBkmKorridorAnker(autobahn, km) || holeBkmInterpolationsAnker(autobahn, km);
     } else {
-        anchorPt = pt || holeBkmKorridorAnker(autobahn, km);
-        if (!anchorPt && letzteLat !== 0) anchorPt = turf.point([letzteLon, letzteLat]);
-        if (!anchorPt) anchorPt = holeBkmInterpolationsAnker(autobahn, km);
+        anchorPt = pt || live || holeBkmKorridorAnker(autobahn, km) || holeBkmInterpolationsAnker(autobahn, km);
     }
 
     // Zuerst geografische Kette wählen (A59 u.ä. haben mehrere Abschnitte mit gleichen KM)
@@ -3431,24 +3879,38 @@ function gemeindeLabelFuerBkmKorridor(strName, km, achse, refs) {
     return fallback || "Unbekannt";
 }
 
+function waehleNaechstenBkmKorridorIndex(korridore, km, anchorPt) {
+    let bestIdx = 0;
+    let bestD = Infinity;
+    korridore.forEach((k, i) => {
+        let c = korridorZentrumKoordinate(k, km);
+        if (!c) return;
+        let d = turf.distance(anchorPt, turf.point(c), { units: "kilometers" });
+        if (d < bestD) { bestD = d; bestIdx = i; }
+    });
+    return bestIdx;
+}
+
 function ermittleBkmMehrfachvergabe(strName, km, pt, achse) {
     if (!strName || !strName.startsWith("A") || !(km > 0) || isNaN(km)) return null;
     let korridore = ermittleBkmKorridoreAmKm(strName, km);
     if (korridore.length < 2) return null;
 
     let mitKm = referenzPunkteMitKm(holeReferenzFuerStrasse(strName));
-    let anchorPt = pt || (letzteLat !== 0 ? turf.point([letzteLon, letzteLat]) : turf.point(holeKmAnkerKoordinaten()));
+    // Immer Live-GPS/Position bevorzugen – keine fixen Anker
+    let anchorPt = pt || holeLivePositionsAnker() || turf.point(holeKmAnkerKoordinaten());
+    let gewaehltIdx = waehleNaechstenBkmKorridorIndex(korridore, km, anchorPt);
     let gewaehltKette = waehleReferenzGeoKette(mitKm, km, strName, { kmOnly: true, pt: anchorPt });
-    let gewaehltIdx = korridore.findIndex(k => korridorEntsprichtKette(k, gewaehltKette));
-    if (gewaehltIdx < 0) {
-        let bestD = Infinity;
-        korridore.forEach((k, i) => {
-            let c = korridorZentrumKoordinate(k, km);
-            if (!c) return;
-            let d = turf.distance(anchorPt, turf.point(c), { units: "kilometers" });
-            if (d < bestD) { bestD = d; gewaehltIdx = i; }
-        });
-        if (gewaehltIdx < 0) gewaehltIdx = 0;
+    let ketteIdx = korridore.findIndex(k => korridorEntsprichtKette(k, gewaehltKette));
+    // GPS-Nähe hat Vorrang; Ketten-Match nur als Feinschliff bei sehr ähnlicher Distanz
+    if (ketteIdx >= 0 && ketteIdx !== gewaehltIdx) {
+        let cWahl = korridorZentrumKoordinate(korridore[gewaehltIdx], km);
+        let cKette = korridorZentrumKoordinate(korridore[ketteIdx], km);
+        if (cWahl && cKette) {
+            let dWahl = turf.distance(anchorPt, turf.point(cWahl), { units: "kilometers" });
+            let dKette = turf.distance(anchorPt, turf.point(cKette), { units: "kilometers" });
+            if (dKette <= dWahl + 0.25) gewaehltIdx = ketteIdx;
+        }
     }
 
     let zielAchse = achse || "Bestandsachse";
@@ -3548,19 +4010,24 @@ function aktualisiereBkmDoppelWarnung(strName, km, opts) {
         setzeBkmDoppelWarnung(null, false);
         return;
     }
-    let pt = holeBkmKorridorAnker(strName, km)
-        || ((watchId && letzteLat !== 0) ? turf.point([letzteLon, letzteLat]) : null)
+    // GPS/Live-Position hat Vorrang vor gespeichertem Korridoranker
+    let pt = holeLivePositionsAnker()
+        || holeBkmKorridorAnker(strName, km)
         || (aktiveLat !== 0 ? turf.point([aktiveLon, aktiveLat]) : null);
     let aufDuessel = istDuesselAktiv();
     let achse = document.getElementById(aufDuessel ? "richtung-duessel" : "richtung").value || aktiveAchse || "Bestandsachse";
     let info = ermittleBkmMehrfachvergabe(strName, km, pt, achse);
 
-    if (opts.isGps && info && info.anzahl > 1 && info._korridore) {
-        let k = info._korridore[info.gewaehltIndex >= 0 ? info.gewaehltIndex : 0];
+    if (opts.isGps && info && info.anzahl > 1 && info._korridore && pt) {
+        let bestIdx = waehleNaechstenBkmKorridorIndex(info._korridore, km, pt);
+        info.gewaehltIndex = bestIdx;
+        info.abschnitte.forEach((a, i) => { a.gewaehlt = i === bestIdx; });
+        let k = info._korridore[bestIdx];
         if (k) {
             let coord = korridorZentrumKoordinate(k, km);
             if (coord) {
-                bkmKorridorAnkerPt = turf.point(coord);
+                // Anker = GPS-Punkt (nicht Korridorzentrum), damit Folge-Lookups GPS-nah bleiben
+                bkmKorridorAnkerPt = pt;
                 bkmKorridorAnkerStr = strName;
                 bkmKorridorAnkerKm = km;
             }
@@ -3574,17 +4041,9 @@ function aktualisiereBkmDoppelWarnung(strName, km, opts) {
         setzeBkmDoppelWarnung(null, false);
         return;
     }
-    // Manuell gewählten Korridor-Anker beibehalten (nicht durch Neuberechnung überschreiben)
-    if (info && info.anzahl > 1 && holeBkmKorridorAnker(strName, km) && info._korridore) {
-        let ankerCoord = turf.getCoord(bkmKorridorAnkerPt);
-        let bestIdx = info.gewaehltIndex;
-        let bestD = Infinity;
-        info._korridore.forEach((k, i) => {
-            let c = korridorZentrumKoordinate(k, km);
-            if (!c) return;
-            let d = turf.distance(turf.point(ankerCoord), turf.point(c), { units: "kilometers" });
-            if (d < bestD) { bestD = d; bestIdx = i; }
-        });
+    // Auch manuell: bei vorhandener Live-Position den GPS-näheren Korridor wählen
+    if (info && info.anzahl > 1 && info._korridore && pt) {
+        let bestIdx = waehleNaechstenBkmKorridorIndex(info._korridore, km, pt);
         info.gewaehltIndex = bestIdx;
         info.abschnitte.forEach((a, i) => { a.gewaehlt = i === bestIdx; });
     }
@@ -6084,6 +6543,8 @@ function openFahndungshilfe() {
     showPage('page-fahndung');
     initFahndungBabDropdown();
     wechsleFahndungModus(fahndungModus || 'stadt');
+    setzeFahndungMehrfachUi();
+    syncFahndungFormLabels();
     aktualisiereFahndungEmAnzahl(true);
     aktualisiereFahndungEmBlock();
 }
@@ -6094,14 +6555,41 @@ function wechsleFahndungModus(modus) {
     let bab = document.getElementById('fahndung-block-bab');
     if (stadt) stadt.classList.toggle('versteckt', fahndungModus !== 'stadt');
     if (bab) bab.classList.toggle('versteckt', fahndungModus !== 'bab');
-    document.querySelectorAll('input[name="fahndung_modus"]').forEach(r => {
-        r.checked = r.value === fahndungModus;
-    });
+    let tabStadt = document.getElementById('fahndung-tab-stadt');
+    let tabBab = document.getElementById('fahndung-tab-bab');
+    if (tabStadt) tabStadt.classList.toggle('active', fahndungModus === 'stadt');
+    if (tabBab) tabBab.classList.toggle('active', fahndungModus === 'bab');
     if (fahndungModus === 'bab') {
         initFahndungBabDropdown();
         onFahndungBabWechsel();
     }
     aktualisiereFahndungEmBlock();
+}
+
+function setzeFahndungMehrfachUi() {
+    setToggleState('toggle-fahndungMehrfach', fahndungMehrfach);
+    setToggleState('toggle-fahndungMehrfachMap', fahndungMehrfach);
+}
+
+function toggleFahndungMehrfach() {
+    fahndungMehrfach = !fahndungMehrfach;
+    setzeFahndungMehrfachUi();
+    if (!fahndungMehrfach) {
+        // Bei Wechsel auf Einzelzuweisung: jede EM nur im ersten Bereich behalten
+        let seen = new Set();
+        Object.keys(fahndungEmZuordnung).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+            fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => {
+                if (seen.has(em)) return false;
+                seen.add(em);
+                return true;
+            });
+            if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
+        });
+    }
+    if (mapMode === 'FAHNDUNG') {
+        rendereFahndungMapZuordnung();
+        zeichneFahndungBereich(true);
+    }
 }
 
 function aktualisiereFahndungEmBlock() {
@@ -6111,14 +6599,12 @@ function aktualisiereFahndungEmBlock() {
     if (fahndungModus === 'stadt') bereit = !!(fahndungCenter && fahndungCenter.length === 2);
     else bereit = !!(fahndungBab && fahndungKm > 0 && !isNaN(fahndungKm));
     block.style.display = bereit ? 'block' : 'none';
-    let formRow = document.querySelector('#fahndung-em-block .fahndung-form-row');
-    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'flex';
+    let formRow = document.getElementById('fahndung-page-form-row');
+    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'grid';
+    let title = document.getElementById('fahndung-radius-title');
     let span = document.getElementById('fahndung-radius-label');
-    let radiusLabel = document.querySelector('label[for="fahndung-radius"]');
-    if (radiusLabel && span) {
-        radiusLabel.innerHTML = (fahndungModus === 'bab' ? 'Streckenabschnitt: ' : 'Fahndungsradius: ') +
-            '<span id="fahndung-radius-label">' + formatiereFahndungRadiusLabel(fahndungRadiusM) + '</span>';
-    }
+    if (title) title.textContent = fahndungModus === 'bab' ? 'Streckenabschnitt' : 'Fahndungsradius';
+    if (span) span.textContent = formatiereFahndungRadiusLabel(fahndungRadiusM);
 }
 
 function formatiereFahndungRadiusLabel(m) {
@@ -6138,14 +6624,25 @@ function setzeFahndungRadius(wert) {
     if (mapLabel) mapLabel.textContent = txt;
     if (pageSlider && Number(pageSlider.value) !== fahndungRadiusM) pageSlider.value = fahndungRadiusM;
     if (mapSlider && Number(mapSlider.value) !== fahndungRadiusM) mapSlider.value = fahndungRadiusM;
-    if (mapMode === 'FAHNDUNG') zeichneFahndungBereich();
+    if (mapMode === 'FAHNDUNG') zeichneFahndungBereich(true);
+}
+
+function syncFahndungFormLabels() {
+    document.querySelectorAll('#fahndung-page-form-row label, #fahndung-map-form-row label').forEach(lab => {
+        let inp = lab.querySelector('input');
+        lab.classList.toggle('is-active', !!(inp && inp.checked));
+    });
 }
 
 function setzeFahndungForm(form) {
     fahndungForm = form === 'quadrat' ? 'quadrat' : 'kreis';
     document.querySelectorAll('input[name="fahndung_form"]').forEach(r => { r.checked = r.value === fahndungForm; });
     document.querySelectorAll('input[name="fahndung_map_form"]').forEach(r => { r.checked = r.value === fahndungForm; });
-    if (mapMode === 'FAHNDUNG') zeichneFahndungBereich();
+    syncFahndungFormLabels();
+    if (mapMode === 'FAHNDUNG') {
+        fahndungFitOnce = true;
+        zeichneFahndungBereich();
+    }
 }
 
 function aktualisiereFahndungEmAnzahl(skipDraw) {
@@ -6163,6 +6660,7 @@ function aktualisiereFahndungEmAnzahl(skipDraw) {
     });
     rendereFahndungEmNamen();
     if (!skipDraw && mapMode === 'FAHNDUNG') {
+        fahndungFitOnce = true;
         zeichneFahndungBereich();
         rendereFahndungMapZuordnung();
     }
@@ -6173,13 +6671,14 @@ function rendereFahndungEmNamen() {
     if (!box) return;
     box.innerHTML = '';
     fahndungEmNamen.forEach((name, i) => {
+        let row = document.createElement('div');
+        row.className = 'fahndung-em-row';
+        let dot = document.createElement('span');
+        dot.className = 'fahndung-em-dot';
+        dot.style.background = FAHNDUNG_FARBEN[i % FAHNDUNG_FARBEN.length];
         let inp = document.createElement('input');
         inp.type = 'text';
         inp.value = name;
-        inp.style.width = 'auto';
-        inp.style.flex = '1 1 120px';
-        inp.style.marginTop = '0';
-        inp.style.minWidth = '100px';
         inp.placeholder = 'EM ' + (i + 1);
         inp.onchange = () => {
             let v = String(inp.value || '').trim() || ('EM ' + (i + 1));
@@ -6188,12 +6687,15 @@ function rendereFahndungEmNamen() {
             Object.keys(fahndungEmZuordnung).forEach(k => {
                 fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).map(em => em === alt ? v : em);
             });
+            if (fahndungSelectedEm === alt) fahndungSelectedEm = v;
             if (mapMode === 'FAHNDUNG') {
-                zeichneFahndungBereich();
+                zeichneFahndungBereich(true);
                 rendereFahndungMapZuordnung();
             }
         };
-        box.appendChild(inp);
+        row.appendChild(dot);
+        row.appendChild(inp);
+        box.appendChild(row);
     });
 }
 
@@ -6421,12 +6923,22 @@ function holeFahndungSektorPolygone() {
 
 function zoneLabelText(idx) {
     let assigned = fahndungEmZuordnung[idx] || [];
-    let basis = 'Bereich ' + (idx + 1);
+    let basis = 'B' + (idx + 1);
     if (!assigned.length) return basis;
     return basis + ': ' + assigned.join(', ');
 }
 
-function zeichneFahndungBereich() {
+function emIstZugeordnet(emName) {
+    return Object.keys(fahndungEmZuordnung).some(k => (fahndungEmZuordnung[k] || []).indexOf(emName) >= 0);
+}
+
+function emBereicheVon(emName) {
+    return Object.keys(fahndungEmZuordnung)
+        .filter(k => (fahndungEmZuordnung[k] || []).indexOf(emName) >= 0)
+        .map(k => Number(k) + 1);
+}
+
+function zeichneFahndungBereich(skipFit) {
     if (!map || mapMode !== 'FAHNDUNG') return;
     entferneFahndungKartenLayer();
     fahndungMapLayer = L.layerGroup().addTo(map);
@@ -6436,15 +6948,14 @@ function zeichneFahndungBereich() {
     polys.forEach((poly, idx) => {
         let farbe = FAHNDUNG_FARBEN[idx % FAHNDUNG_FARBEN.length];
         L.geoJSON(poly, {
-            style: { color: farbe, weight: 2, fillColor: farbe, fillOpacity: 0.28 },
+            style: { color: farbe, weight: 2.5, fillColor: farbe, fillOpacity: 0.3 },
             onEachFeature: function(feature, layer) {
                 layer.on('click', function() {
-                    if (fahndungSelectedEm) {
-                        weiseEmBereichZu(fahndungSelectedEm, idx);
-                        fahndungSelectedEm = null;
-                        rendereFahndungMapZuordnung();
-                        zeichneFahndungBereich();
-                    }
+                    if (!fahndungSelectedEm) return;
+                    weiseEmBereichZu(fahndungSelectedEm, idx);
+                    if (!fahndungMehrfach) fahndungSelectedEm = null;
+                    rendereFahndungMapZuordnung();
+                    zeichneFahndungBereich(true);
                 });
             }
         }).addTo(fahndungMapLayer);
@@ -6453,7 +6964,7 @@ function zeichneFahndungBereich() {
             L.marker([c[1], c[0]], {
                 icon: L.divIcon({
                     className: 'fahndung-zone-label',
-                    html: '<span>' + zoneLabelText(idx) + '</span>',
+                    html: '<span style="border-left:3px solid ' + farbe + ';">' + zoneLabelText(idx) + '</span>',
                     iconSize: null
                 }),
                 interactive: false
@@ -6468,67 +6979,131 @@ function zeichneFahndungBereich() {
             radius: 7, color: '#fff', fillColor: '#007BFF', fillOpacity: 1, weight: 2
         }).addTo(fahndungMapLayer);
     }
-    try {
-        if (bounds.length) map.fitBounds(bounds, { padding: [40, 40] });
-    } catch (e) {}
+    if (!skipFit && fahndungFitOnce && bounds.length) {
+        try { map.fitBounds(bounds, { padding: [36, 36] }); } catch (e) {}
+        fahndungFitOnce = false;
+    }
 }
 
 function holeUnzugeordneteEms() {
-    let assigned = new Set();
-    Object.keys(fahndungEmZuordnung).forEach(k => {
-        (fahndungEmZuordnung[k] || []).forEach(em => assigned.add(em));
-    });
-    return fahndungEmNamen.filter(em => !assigned.has(em));
+    return fahndungEmNamen.filter(em => !emIstZugeordnet(em));
 }
 
 function weiseEmBereichZu(emName, zoneIdx) {
     if (!emName || zoneIdx < 0) return;
-    Object.keys(fahndungEmZuordnung).forEach(k => {
-        fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
-        if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
-    });
+    if (!fahndungMehrfach) {
+        Object.keys(fahndungEmZuordnung).forEach(k => {
+            fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
+            if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
+        });
+    }
     if (!fahndungEmZuordnung[zoneIdx]) fahndungEmZuordnung[zoneIdx] = [];
-    fahndungEmZuordnung[zoneIdx].push(emName);
+    if (fahndungEmZuordnung[zoneIdx].indexOf(emName) < 0) {
+        fahndungEmZuordnung[zoneIdx].push(emName);
+    }
 }
 
-function entferneEmAusBereich(emName) {
-    Object.keys(fahndungEmZuordnung).forEach(k => {
-        fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
-        if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
-    });
+function entferneEmAusBereich(emName, zoneIdx) {
+    if (zoneIdx === undefined || zoneIdx === null) {
+        Object.keys(fahndungEmZuordnung).forEach(k => {
+            fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
+            if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
+        });
+        return;
+    }
+    fahndungEmZuordnung[zoneIdx] = (fahndungEmZuordnung[zoneIdx] || []).filter(em => em !== emName);
+    if (!fahndungEmZuordnung[zoneIdx].length) delete fahndungEmZuordnung[zoneIdx];
 }
 
-function baueFahndungEmChip(emName, inZone) {
+function aktualisiereFahndungMapHint() {
+    let hint = document.getElementById('fahndung-map-hint');
+    if (!hint) return;
+    if (fahndungSelectedEm) {
+        hint.innerHTML = '<strong>' + fahndungSelectedEm + '</strong> ausgewählt – jetzt Bereich antippen' +
+            (fahndungMehrfach ? ' (Mehrfachzuweisung aktiv).' : '.');
+        return;
+    }
+    hint.innerHTML = fahndungMehrfach
+        ? 'Mehrfachzuweisung an: EM kann mehreren Bereichen zugeordnet werden. EM antippen oder ziehen.'
+        : 'EM antippen, dann Bereich wählen – oder per Drag &amp; Drop zuordnen. × entfernt die Zuordnung.';
+}
+
+function baueFahndungEmChip(emName, opts) {
+    opts = opts || {};
     let chip = document.createElement('span');
     chip.className = 'fahndung-em-chip';
-    chip.textContent = emName;
+    if (opts.selected) chip.classList.add('selected');
+    if (opts.dimmed) chip.classList.add('assigned-elsewhere');
     chip.draggable = true;
     chip.dataset.em = emName;
-    chip.title = inZone ? 'Ziehen oder tippen zum Entfernen' : 'Ziehen auf Bereich oder tippen, dann Bereich wählen';
+
+    let label = document.createElement('span');
+    label.textContent = emName;
+    chip.appendChild(label);
+
+    if (opts.showRemove) {
+        let x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'chip-x';
+        x.setAttribute('aria-label', emName + ' entfernen');
+        x.textContent = '×';
+        x.onclick = function(ev) {
+            ev.stopPropagation();
+            entferneEmAusBereich(emName, opts.zoneIdx);
+            if (fahndungSelectedEm === emName) fahndungSelectedEm = null;
+            rendereFahndungMapZuordnung();
+            zeichneFahndungBereich(true);
+        };
+        chip.appendChild(x);
+    }
+
+    let bereiche = emBereicheVon(emName);
+    chip.title = opts.showRemove
+        ? 'Zuordnung entfernen'
+        : (bereiche.length ? ('Bereits in B' + bereiche.join(', B') + (fahndungMehrfach ? ' – erneut zuordenbar' : '')) : 'Antippen oder ziehen');
+
     chip.addEventListener('dragstart', function(ev) {
         fahndungDragEm = emName;
         chip.classList.add('dragging');
-        try { ev.dataTransfer.setData('text/plain', emName); ev.dataTransfer.effectAllowed = 'move'; } catch (e) {}
+        try { ev.dataTransfer.setData('text/plain', emName); ev.dataTransfer.effectAllowed = 'copyMove'; } catch (e) {}
     });
     chip.addEventListener('dragend', function() {
         fahndungDragEm = null;
         chip.classList.remove('dragging');
     });
-    chip.addEventListener('click', function() {
-        if (inZone) {
-            entferneEmAusBereich(emName);
-            rendereFahndungMapZuordnung();
-            zeichneFahndungBereich();
-            return;
-        }
+    chip.addEventListener('click', function(ev) {
+        if (ev.target && ev.target.classList && ev.target.classList.contains('chip-x')) return;
+        if (opts.showRemove) return;
         fahndungSelectedEm = (fahndungSelectedEm === emName) ? null : emName;
         rendereFahndungMapZuordnung();
     });
-    if (!inZone && fahndungSelectedEm === emName) {
-        chip.style.outline = '2px solid #ffc107';
-        chip.style.outlineOffset = '2px';
-    }
     return chip;
+}
+
+function bindeFahndungZoneDrop(zoneEl, zoneIdx) {
+    zoneEl.addEventListener('dragover', function(ev) {
+        ev.preventDefault();
+        zoneEl.classList.add('drag-over');
+    });
+    zoneEl.addEventListener('dragleave', function() { zoneEl.classList.remove('drag-over'); });
+    zoneEl.addEventListener('drop', function(ev) {
+        ev.preventDefault();
+        zoneEl.classList.remove('drag-over');
+        let em = fahndungDragEm || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+        if (!em) return;
+        weiseEmBereichZu(em, zoneIdx);
+        if (!fahndungMehrfach) fahndungSelectedEm = null;
+        rendereFahndungMapZuordnung();
+        zeichneFahndungBereich(true);
+    });
+    zoneEl.addEventListener('click', function(ev) {
+        if (ev.target && ev.target.closest && ev.target.closest('.fahndung-em-chip')) return;
+        if (!fahndungSelectedEm) return;
+        weiseEmBereichZu(fahndungSelectedEm, zoneIdx);
+        if (!fahndungMehrfach) fahndungSelectedEm = null;
+        rendereFahndungMapZuordnung();
+        zeichneFahndungBereich(true);
+    });
 }
 
 function rendereFahndungMapZuordnung() {
@@ -6537,42 +7112,49 @@ function rendereFahndungMapZuordnung() {
     if (!pool || !list) return;
     pool.innerHTML = '';
     list.innerHTML = '';
-    holeUnzugeordneteEms().forEach(em => pool.appendChild(baueFahndungEmChip(em, false)));
+    setzeFahndungMehrfachUi();
+    aktualisiereFahndungMapHint();
+
+    fahndungEmNamen.forEach((em, i) => {
+        let assigned = emIstZugeordnet(em);
+        // Pool: bei Einzelzuweisung nur freie; bei Mehrfach alle
+        if (!fahndungMehrfach && assigned) return;
+        pool.appendChild(baueFahndungEmChip(em, {
+            selected: fahndungSelectedEm === em,
+            dimmed: fahndungMehrfach && assigned
+        }));
+    });
     if (!pool.children.length) {
-        pool.innerHTML = '<span style="font-size:0.82em;color:var(--text-secondary);">Alle EM zugeordnet</span>';
+        pool.innerHTML = '<span class="fahndung-zone-empty">Alle EM sind Bereichen zugeordnet</span>';
     }
+
     for (let i = 0; i < fahndungEmAnzahl; i++) {
         let zone = document.createElement('div');
-        zone.className = 'fahndung-zone-drop';
+        zone.className = 'fahndung-zone-drop' + (fahndungSelectedEm ? ' await-assign' : '');
         zone.dataset.zone = String(i);
         let farbe = FAHNDUNG_FARBEN[i % FAHNDUNG_FARBEN.length];
-        zone.innerHTML = '<strong style="color:' + farbe + ';">Bereich ' + (i + 1) + '</strong>';
+        zone.style.borderLeftColor = farbe;
+        let assigned = fahndungEmZuordnung[i] || [];
+        let head = document.createElement('div');
+        head.className = 'zone-head';
+        head.innerHTML = '<strong>Bereich ' + (i + 1) + '</strong><span class="zone-count">' +
+            (assigned.length ? assigned.length + ' EM' : 'leer') + '</span>';
+        zone.appendChild(head);
         let ems = document.createElement('div');
         ems.className = 'fahndung-zone-ems';
-        (fahndungEmZuordnung[i] || []).forEach(em => ems.appendChild(baueFahndungEmChip(em, true)));
+        if (!assigned.length) {
+            let empty = document.createElement('span');
+            empty.className = 'fahndung-zone-empty';
+            empty.textContent = fahndungSelectedEm ? 'Hier zuordnen' : '—';
+            ems.appendChild(empty);
+        } else {
+            assigned.forEach(em => ems.appendChild(baueFahndungEmChip(em, {
+                showRemove: true,
+                zoneIdx: i
+            })));
+        }
         zone.appendChild(ems);
-        zone.addEventListener('dragover', function(ev) {
-            ev.preventDefault();
-            zone.classList.add('drag-over');
-        });
-        zone.addEventListener('dragleave', function() { zone.classList.remove('drag-over'); });
-        zone.addEventListener('drop', function(ev) {
-            ev.preventDefault();
-            zone.classList.remove('drag-over');
-            let em = fahndungDragEm || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
-            if (!em) return;
-            weiseEmBereichZu(em, i);
-            fahndungSelectedEm = null;
-            rendereFahndungMapZuordnung();
-            zeichneFahndungBereich();
-        });
-        zone.addEventListener('click', function() {
-            if (!fahndungSelectedEm) return;
-            weiseEmBereichZu(fahndungSelectedEm, i);
-            fahndungSelectedEm = null;
-            rendereFahndungMapZuordnung();
-            zeichneFahndungBereich();
-        });
+        bindeFahndungZoneDrop(zone, i);
         list.appendChild(zone);
     }
 }
@@ -6621,13 +7203,15 @@ function oeffneFahndungKarte() {
     setzePruefKartenOverlays(false);
     setzeFahndungForm(fahndungForm);
     setzeFahndungRadius(fahndungRadiusM);
-    let formRow = document.querySelector('#fahndung-map-controls .fahndung-form-row');
-    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'flex';
-    let mapRadiusLabel = document.querySelector('label[for="fahndung-map-radius"]');
-    if (mapRadiusLabel) {
-        mapRadiusLabel.innerHTML = (fahndungModus === 'bab' ? 'Streckenabschnitt: ' : 'Radius: ') +
-            '<span id="fahndung-map-radius-label">' + formatiereFahndungRadiusLabel(fahndungRadiusM) + '</span>';
-    }
+    setzeFahndungMehrfachUi();
+    let formRow = document.getElementById('fahndung-map-form-row');
+    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'grid';
+    let mapTitle = document.getElementById('fahndung-map-radius-title');
+    let mapLabel = document.getElementById('fahndung-map-radius-label');
+    if (mapTitle) mapTitle.textContent = fahndungModus === 'bab' ? 'Streckenabschnitt' : 'Radius';
+    if (mapLabel) mapLabel.textContent = formatiereFahndungRadiusLabel(fahndungRadiusM);
+    fahndungFitOnce = true;
+    fahndungSelectedEm = null;
     let c = fahndungCenter;
     if (!map) {
         map = L.map('karte', { zoomControl: false }).setView([c[1], c[0]], 15);
@@ -6641,6 +7225,7 @@ function oeffneFahndungKarte() {
     rendereFahndungMapZuordnung();
     setTimeout(() => {
         map.invalidateSize();
+        fahndungFitOnce = true;
         zeichneFahndungBereich();
     }, 200);
 }
