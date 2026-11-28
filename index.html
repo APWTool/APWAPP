@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Autobahn Tool v3.0</title>
+<title>Autobahn Tool TEST</title>
  
-<script data-goatcounter="https://apwpatrick.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
  
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#007BFF">
@@ -56,16 +56,16 @@ h2 { text-align: center; color: var(--text-secondary); margin-top: 0; margin-bot
 .wache-grenze-km { font-family: monospace; font-weight: bold; }
 .wache-grenze-autobahn { color: var(--accent); font-weight: bold; text-decoration: none; }
 .wache-grenze-autobahn:hover { text-decoration: underline; }
-.sb-name-cell { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sb-name-cell { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .sb-name-main { flex: 1; min-width: 0; }
-.sb-row-linked td { background: color-mix(in srgb, var(--accent) 7%, var(--result-bg)); }
-.sb-row-linked td:first-child {
-    box-shadow: inset 3px 0 0 var(--accent);
-    font-weight: 700;
+.sb-link-btn {
+    flex-shrink: 0; width: 28px; height: 28px; margin: 0; padding: 0;
+    border-radius: 6px; border: 1px solid var(--accent); background: transparent;
+    color: var(--accent); font-size: 0.95em; line-height: 1; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
 }
-.sb-link-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; flex-shrink: 0; max-width: 48%; }
-.sb-link-chip-km { font-weight: 600; opacity: 0.9; }
-[data-theme="dark"] .sb-row-linked td { background: color-mix(in srgb, var(--accent) 12%, var(--result-bg)); }
+.sb-link-btn:hover { background: var(--accent); color: #fff; filter: none; }
+.sb-link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #bereich-info, #bereich-info-duessel { display: none !important; }
 .aml-label { font-size: 0.88em; font-weight: bold; color: var(--text-secondary); margin: 12px 0 4px; text-align: left; }
  
@@ -73,15 +73,6 @@ select, input, button { width: 100%; margin-top: 10px; padding: 12px; border-rad
 button { background: var(--accent); color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
 button:hover { filter: brightness(1.1); }
 button.active { background: #dc3545; }
-button.sb-link-chip {
-    margin: 0; padding: 3px 8px; width: auto; min-height: 26px;
-    border-radius: 999px; border: 1px solid var(--accent); background: var(--bg-card);
-    color: var(--accent); font-size: 0.72em; font-weight: 700; line-height: 1.2;
-    cursor: pointer; white-space: nowrap;
-    display: inline-flex; align-items: center; gap: 2px;
-}
-button.sb-link-chip:hover { background: var(--accent); color: #fff; filter: none; }
-button.sb-link-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
  
 .btn-action { background: #6c757d; margin-top: 8px; }
 .btn-action:hover { filter: brightness(1.1); }
@@ -341,6 +332,79 @@ td a { text-decoration: none; color: var(--accent); font-weight: bold; }
 .bkm-doppel-detail li.bkm-doppel-wahl { cursor: pointer; }
 .bkm-doppel-detail li.bkm-doppel-wahl:hover { text-decoration: underline; }
 .bkm-doppel-detail li.bkm-doppel-aktiv { font-weight: 600; color: var(--accent); }
+
+/* FAHNDUNGSHILFE */
+.fahndung-modus-row {
+    display: flex; justify-content: center; gap: 18px; margin: 4px 0 8px;
+    padding: 10px; background: var(--result-bg); border-radius: 6px;
+}
+.fahndung-modus-row label {
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    font-weight: bold; font-size: 0.95em;
+}
+.fahndung-modus-row input { width: auto; margin: 0; }
+.fahndung-block { margin-top: 4px; }
+.fahndung-block.versteckt { display: none; }
+.fahndung-vorschlaege {
+    margin-top: 6px; border: 1px solid var(--input-border); border-radius: 6px;
+    max-height: 180px; overflow-y: auto; background: var(--bg-body); display: none;
+}
+.fahndung-vorschlag {
+    display: block; width: 100%; margin: 0; padding: 10px 12px; text-align: left;
+    background: transparent; color: var(--text-main); border: none; border-bottom: 1px solid var(--input-border);
+    border-radius: 0; font-weight: normal; font-size: 0.88em; cursor: pointer;
+}
+.fahndung-vorschlag:last-child { border-bottom: none; }
+.fahndung-vorschlag:hover { background: var(--result-bg); filter: none; }
+.fahndung-meta {
+    margin-top: 8px; font-size: 0.85em; color: var(--text-secondary); text-align: center; line-height: 1.4;
+}
+.fahndung-form-row {
+    display: flex; justify-content: center; gap: 16px; margin: 8px 0;
+}
+.fahndung-form-row label {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.9em;
+}
+.fahndung-form-row input { width: auto; margin: 0; }
+.fahndung-slider-wrap { margin-top: 8px; }
+.fahndung-slider-wrap label {
+    display: block; font-size: 0.88em; font-weight: bold; color: var(--text-secondary); margin-bottom: 4px;
+}
+.fahndung-slider-wrap input[type="range"] {
+    width: 100%; margin: 0; padding: 0; accent-color: var(--accent);
+}
+.fahndung-em-pool {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 36px;
+    padding: 8px; border: 1px dashed var(--input-border); border-radius: 6px; background: var(--bg-body);
+}
+.fahndung-em-chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;
+    background: var(--accent); color: #fff; border-radius: 16px; font-size: 0.82em;
+    font-weight: 700; cursor: grab; user-select: none; touch-action: none;
+}
+.fahndung-em-chip.dragging { opacity: 0.55; }
+.fahndung-zone-label {
+    background: none !important; border: none !important;
+}
+.fahndung-zone-label span {
+    display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;
+    color: #fff; background: rgba(0,0,0,0.72); white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.fahndung-map-controls { margin-top: 0; }
+.fahndung-map-controls .fahndung-map-em {
+    max-height: 120px; overflow-y: auto; margin-top: 8px;
+}
+.fahndung-zone-list { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.fahndung-zone-drop {
+    min-height: 38px; padding: 6px 8px; border: 1px dashed var(--input-border);
+    border-radius: 6px; background: var(--result-bg); font-size: 0.82em;
+}
+.fahndung-zone-drop.drag-over { border-color: var(--accent); background: var(--bg-body); }
+.fahndung-zone-drop strong { display: block; margin-bottom: 4px; color: var(--text-secondary); }
+.fahndung-zone-ems { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+html.schrift-gross .fahndung-modus-row label { font-size: 1em; }
+html.schrift-gross .fahndung-em-chip { font-size: 0.9em; }
  
 /* FUSSEILE – entfernt, Links in Sidebar */
 /* INFOTEXTE */
@@ -395,6 +459,21 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
                 <button type="button" class="btn-secondary" onclick="resetDistanzMessen()">Reset</button>
             </div>
         </div>
+        <div id="fahndung-map-controls" class="fahndung-map-controls" style="display:none;">
+            <div class="fahndung-form-row">
+                <label><input type="radio" name="fahndung_map_form" value="kreis" checked onchange="setzeFahndungForm('kreis')"> Kreis</label>
+                <label><input type="radio" name="fahndung_map_form" value="quadrat" onchange="setzeFahndungForm('quadrat')"> Quadrat</label>
+            </div>
+            <div class="fahndung-slider-wrap">
+                <label for="fahndung-map-radius">Radius: <span id="fahndung-map-radius-label">500 m</span></label>
+                <input type="range" id="fahndung-map-radius" min="100" max="5000" step="50" value="500" oninput="setzeFahndungRadius(this.value)">
+            </div>
+            <div class="fahndung-map-em">
+                <div class="aml-label" style="margin-top:6px;">EM zuordnen (ziehen oder antippen)</div>
+                <div id="fahndung-map-em-pool" class="fahndung-em-pool"></div>
+                <div id="fahndung-map-zone-list" class="fahndung-zone-list"></div>
+            </div>
+        </div>
         <div id="nk-map-result"></div>
     </div>
 </div>
@@ -408,6 +487,7 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('zustaend')">⚖️ Zuständigkeiten</button>
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('wegzeit')">⏱️ Weg-Zeit Rechner</button>
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('distanz')">📏 Distanz messen</button>
+        <button type="button" class="sidebar-btn" onclick="sidebarAktion('fahndung')">🔍 Fahndungshilfe</button>
     </nav>
     <div class="sidebar-footer">
         <button type="button" class="sidebar-btn sidebar-btn--sub" onclick="sidebarAktion('impressum')">Impressum</button>
@@ -557,6 +637,58 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
     <button class="btn-action" onclick="showPage('page-main')">Zurück zur Hauptseite</button>
 </div>
 
+<div class="card" id="page-fahndung" style="display:none;">
+    <h2>Fahndungshilfe</h2>
+    <div class="fahndung-modus-row">
+        <label><input type="radio" name="fahndung_modus" value="stadt" checked onchange="wechsleFahndungModus('stadt')"> Stadt</label>
+        <label><input type="radio" name="fahndung_modus" value="bab" onchange="wechsleFahndungModus('bab')"> BAB</label>
+    </div>
+
+    <div id="fahndung-block-stadt" class="fahndung-block">
+        <input id="fahndung-adresse" placeholder="Adresse oder Ort eingeben" autocomplete="street-address" oninput="sucheFahndungAdresseDebounced()">
+        <div id="fahndung-vorschlaege" class="fahndung-vorschlaege"></div>
+        <div id="fahndung-adresse-meta" class="fahndung-meta" style="display:none;"></div>
+    </div>
+
+    <div id="fahndung-block-bab" class="fahndung-block versteckt">
+        <select id="fahndung-bab" onchange="onFahndungBabWechsel()"></select>
+        <input id="fahndung-km" placeholder="Kilometer eingeben oder aus Liste wählen" inputmode="decimal" oninput="onFahndungKmEingabe()">
+        <div class="table-container" style="margin-top:10px;">
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>Typ</th><th>Anschlussstelle</th><th>Km</th></tr></thead>
+                    <tbody id="fahndung-liste"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="fahndung-em-block" style="display:none;">
+        <label class="aml-label" for="fahndung-em-anzahl">Anzahl EM</label>
+        <select id="fahndung-em-anzahl" onchange="aktualisiereFahndungEmAnzahl()">
+            <option value="1">1</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+        </select>
+        <div class="fahndung-form-row">
+            <label><input type="radio" name="fahndung_form" value="kreis" checked onchange="setzeFahndungForm('kreis')"> Kreis</label>
+            <label><input type="radio" name="fahndung_form" value="quadrat" onchange="setzeFahndungForm('quadrat')"> Quadrat</label>
+        </div>
+        <div class="fahndung-slider-wrap">
+            <label for="fahndung-radius">Fahndungsradius: <span id="fahndung-radius-label">500 m</span></label>
+            <input type="range" id="fahndung-radius" min="100" max="5000" step="50" value="500" oninput="setzeFahndungRadius(this.value)">
+        </div>
+        <div class="aml-label">EM-Liste (Namen optional anpassen)</div>
+        <div id="fahndung-em-namen" class="fahndung-em-pool"></div>
+        <button type="button" onclick="oeffneFahndungKarte()">🗺️ Fahndungsbereich auf Karte</button>
+    </div>
+    <button class="btn-action" onclick="showPage('page-main')">Zurück zur Hauptseite</button>
+</div>
+
 <div class="card" id="page-einstellungen" style="display:none;">
     <h2>Einstellungen</h2>
     <div class="settings-list">
@@ -673,6 +805,21 @@ let distanzStartMarker = null;
 let distanzZielMarker = null;
 let distanzLinie = null;
 let distanzAktuellMarker = null;
+let fahndungModus = "stadt";
+let fahndungForm = "kreis";
+let fahndungRadiusM = 500;
+let fahndungEmAnzahl = 2;
+let fahndungEmNamen = [];
+let fahndungEmZuordnung = {};
+let fahndungCenter = null;
+let fahndungAdresseLabel = "";
+let fahndungBab = "";
+let fahndungKm = 0;
+let fahndungMapLayer = null;
+let fahndungAdresseTimer = null;
+let fahndungDragEm = null;
+let fahndungSelectedEm = null;
+const FAHNDUNG_FARBEN = ["#007BFF", "#28a745", "#dc3545", "#fd7e14", "#6f42c1", "#20c997", "#e83e8c", "#6c757d"];
 if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
    document.documentElement.setAttribute("data-theme", "dark");
 }
@@ -788,6 +935,7 @@ function showPage(pageId) {
    document.getElementById('page-duessel').style.display = 'none';
    document.getElementById('page-wegzeit').style.display = 'none';
    document.getElementById('page-zustaendigkeiten').style.display = 'none';
+   document.getElementById('page-fahndung').style.display = 'none';
    document.getElementById('page-einstellungen').style.display = 'none';
    document.getElementById('page-impressum').style.display = 'none';
    document.getElementById('page-hinweise').style.display = 'none';
@@ -855,6 +1003,7 @@ function sidebarAktion(aktion) {
     else if (aktion === 'zustaend') openZustaendigkeitenSeite();
     else if (aktion === 'wegzeit') showPage('page-wegzeit');
     else if (aktion === 'distanz') openDistanzMessen();
+    else if (aktion === 'fahndung') openFahndungshilfe();
     else if (aktion === 'impressum') showPage('page-impressum');
     else if (aktion === 'hinweise') showPage('page-hinweise');
     else if (aktion === 'einstellungen') showPage('page-einstellungen');
@@ -2180,80 +2329,55 @@ function normiereStreckenbandName(name) {
         .trim();
 }
 
-function holeStreckenbandLinks(wacheName, strasse, typ, name, km) {
+function holeStreckenbandLink(wacheName, strasse, typ, name, km) {
     let links = (streckenbandLinks && streckenbandLinks.links) || {};
     let n = normiereStreckenbandName(name);
     let t = String(typ || "").toUpperCase();
     let kmKey = (km == null || isNaN(km)) ? "-" : String(Math.round(km * 10) / 10);
-    let found = [];
-    let seenKeys = {};
-    function addLink(key) {
-        if (!key || seenKeys[key] || !links[key]) return;
-        seenKeys[key] = true;
-        found.push(links[key]);
+    let keys = [
+        [wacheName, strasse, t, n, kmKey].join("|"),
+        [wacheName, strasse, t, n, "*"].join("|")
+    ];
+    for (let i = 0; i < keys.length; i++) {
+        if (links[keys[i]]) return links[keys[i]];
     }
-    addLink([wacheName, strasse, t, n, kmKey].join("|"));
-    addLink([wacheName, strasse, t, n, "*"].join("|"));
-    // Fallback: gleiche Wache/Straße/Name, KM ±0,35
-    for (let key in links) {
-        if (seenKeys[key]) continue;
-        let parts = key.split("|");
-        if (parts.length < 5) continue;
-        if (parts[0] !== wacheName || parts[1] !== strasse || parts[2] !== t || parts[3] !== n) continue;
-        if (parts[4] === "*" || parts[4] === "-") {
-            addLink(key);
-            continue;
-        }
-        if (km != null && !isNaN(km)) {
+    // Fallback: gleiche Wache/Straße/Name, KM ±0,3
+    if (km != null && !isNaN(km)) {
+        for (let key in links) {
+            let parts = key.split("|");
+            if (parts.length < 5) continue;
+            if (parts[0] !== wacheName || parts[1] !== strasse || parts[2] !== t || parts[3] !== n) continue;
+            if (parts[4] === "*" || parts[4] === "-") return links[key];
             let k = parseFloat(parts[4]);
-            if (!isNaN(k) && Math.abs(k - km) <= 0.35) addLink(key);
+            if (!isNaN(k) && Math.abs(k - km) <= 0.35) return links[key];
         }
     }
-    // Nach Zielstraße deduplizieren (erster Treffer gewinnt)
-    let byZiel = {};
-    let out = [];
-    for (let i = 0; i < found.length; i++) {
-        let link = found[i];
-        if (!link || !link.zielStrasse) continue;
-        let z = String(link.zielStrasse).toUpperCase().replace(/\s/g, "");
-        if (byZiel[z]) continue;
-        byZiel[z] = true;
-        out.push(link);
-    }
-    return out;
-}
-
-function holeStreckenbandLink(wacheName, strasse, typ, name, km) {
-    let links = holeStreckenbandLinks(wacheName, strasse, typ, name, km);
-    return links.length ? links[0] : null;
+    return null;
 }
 
 function wechsleStrasseAusStreckenband(zielStrasse, zielKm, zielWache, duessel) {
     zielStrasse = String(zielStrasse || "").toUpperCase().replace(/\s/g, "");
     if (!zielStrasse) return;
-    let zielKmNum = (zielKm != null && !isNaN(Number(zielKm))) ? Number(zielKm) : null;
-    let wacheFuerAnker = zielWache || aktuelleWache;
-
     if (duessel) {
         let drop = document.getElementById("autobahn-duessel");
         if (!drop) return;
-        if (!Array.from(drop.options).some(o => o.value === zielStrasse)) return;
+        if (!Array.from(drop.options).some(o => o.value === zielStrasse)) {
+            // Straße ggf. erst nach Wache-Kontext verfügbar – bei Düssel alle BAB
+            return;
+        }
         drop.value = zielStrasse;
         onAutobahnWechselDuessel();
-        if (zielKmNum != null) {
-            setzeWachbereichKorridorAnker(zielStrasse, zielKmNum, wacheFuerAnker);
-            document.getElementById("km-duessel").value = zielKmNum.toFixed(3).replace(".", ",");
+        if (zielKm != null && !isNaN(Number(zielKm))) {
+            document.getElementById("km-duessel").value = Number(zielKm).toFixed(3).replace(".", ",");
             berechnenDuessel(true);
         }
         return;
     }
-
     if (zielWache && datenWachen[zielWache] && zielWache !== aktuelleWache) {
         let inZiel = !!(datenWachen[zielWache].grenzen || {})[zielStrasse];
-        let inAktuell = !!(datenWachen[aktuelleWache] && (datenWachen[aktuelleWache].grenzen || {})[zielStrasse]);
+        let inAktuell = !!(datenWachen[aktuelleWache].grenzen || {})[zielStrasse];
         if (inZiel && !inAktuell) {
             wechsleWache(zielWache, true, zielStrasse, true);
-            wacheFuerAnker = zielWache;
         }
     }
     let drop = document.getElementById("autobahn");
@@ -2261,62 +2385,37 @@ function wechsleStrasseAusStreckenband(zielStrasse, zielKm, zielWache, duessel) 
     if (!Array.from(drop.options).some(o => o.value === zielStrasse)) {
         // Zielstraße nicht in aktueller Wache → passende Wache suchen
         let found = null;
-        if (zielWache && datenWachen[zielWache] && (datenWachen[zielWache].grenzen || {})[zielStrasse]) {
-            found = zielWache;
-        } else {
-            for (let w in datenWachen) {
-                if ((datenWachen[w].grenzen || {})[zielStrasse]) { found = w; break; }
-            }
+        for (let w in datenWachen) {
+            if ((datenWachen[w].grenzen || {})[zielStrasse]) { found = w; break; }
         }
-        if (found) {
-            wechsleWache(found, true, zielStrasse, true);
-            wacheFuerAnker = found;
-            drop = document.getElementById("autobahn");
-        }
+        if (found) wechsleWache(found, true, zielStrasse, true);
+        drop = document.getElementById("autobahn");
     }
-    // L/B-Ziele o.ä. ohne Wachen-Grenzen: Dropdown nur setzen, wenn Option existiert
-    if (!drop || !Array.from(drop.options).some(o => o.value === zielStrasse)) {
+    if (!Array.from(drop.options).some(o => o.value === zielStrasse)) {
+        alert("Zielstraße " + zielStrasse + " ist in keiner Wache als Strecke hinterlegt.");
         return;
     }
     drop.value = zielStrasse;
     manuellerFokus = zielStrasse;
     onAutobahnWechsel();
-    if (zielKmNum != null) {
-        setzeWachbereichKorridorAnker(zielStrasse, zielKmNum, wacheFuerAnker || aktuelleWache);
-        document.getElementById("km").value = zielKmNum.toFixed(3).replace(".", ",");
+    if (zielKm != null && !isNaN(Number(zielKm))) {
+        document.getElementById("km").value = Number(zielKm).toFixed(3).replace(".", ",");
         berechnen(true);
     }
 }
 
-function formatiereStreckenbandZielKm(km) {
-    if (km == null || isNaN(Number(km))) return "";
-    return Number(km).toFixed(1).replace(".", ",");
-}
-
-function baueStreckenbandLinkChips(links, duessel) {
-    if (!links || !links.length) return "";
+function baueStreckenbandLinkButton(link, duessel) {
+    if (!link || !link.zielStrasse) return "";
+    let zielKm = (link.zielKm != null && !isNaN(Number(link.zielKm))) ? Number(link.zielKm) : "null";
+    let zielWache = link.zielWache ? String(link.zielWache).replace(/'/g, "\\'") : "";
+    let fn = duessel ? "wechsleStrasseAusStreckenband" : "wechsleStrasseAusStreckenband";
     let duesselFlag = duessel ? "true" : "false";
-    let chips = [];
-    for (let i = 0; i < links.length; i++) {
-        let link = links[i];
-        if (!link || !link.zielStrasse) continue;
-        let zielStrasse = String(link.zielStrasse).toUpperCase().replace(/\s/g, "");
-        let zielKm = (link.zielKm != null && !isNaN(Number(link.zielKm))) ? Number(link.zielKm) : "null";
-        let zielWache = link.zielWache ? String(link.zielWache).replace(/'/g, "\\'") : "";
-        let kmTxt = formatiereStreckenbandZielKm(link.zielKm);
-        let label = kmTxt
-            ? ("→ " + zielStrasse + ' <span class="sb-link-chip-km">· ' + kmTxt + "</span>")
-            : (link.label ? String(link.label) : ("→ " + zielStrasse));
-        let title = "Zu " + zielStrasse + " wechseln";
-        if (kmTxt) title += " (km " + kmTxt + ")";
-        chips.push(
-            '<button type="button" class="sb-link-chip" title="' + title + '" aria-label="' + title + '" onclick="' +
-            "wechsleStrasseAusStreckenband('" + zielStrasse + "', " + zielKm + ", '" + zielWache + "', " + duesselFlag +
-            '); event.stopPropagation(); return false;">' + label + "</button>"
-        );
+    let title = "Zu " + link.zielStrasse + " wechseln";
+    if (link.zielKm != null && !isNaN(Number(link.zielKm))) {
+        title += " (km " + Number(link.zielKm).toFixed(1).replace(".", ",") + ")";
     }
-    if (!chips.length) return "";
-    return '<div class="sb-link-chips">' + chips.join("") + "</div>";
+    return '<button type="button" class="sb-link-btn" title="' + title + '" aria-label="' + title + '" onclick="' +
+        fn + "('" + link.zielStrasse + "', " + zielKm + ", '" + zielWache + "', " + duesselFlag + '); event.stopPropagation(); return false;">⇄</button>';
 }
 
 function baueGrenzEndeHtml(opts, strName, richtung) {
@@ -2496,23 +2595,25 @@ function fuelleInfraZeile(tbody, cfg, e, strName, wacheName) {
             nameMain += '<br><span style="font-size:0.85em; color:var(--text-secondary); font-weight:normal;">' + rf + "</span>";
         }
     }
-    let kmForLink = isNaN(baseKm) ? null : baseKm;
-    let links = holeStreckenbandLinks(wacheName, strName, typ, name, kmForLink);
-    // Notiz-Übergänge ohne AK/AD: z.B. „Abzweig L 418“ – zusätzlicher *-Key
-    if ((!links || !links.length) && streckenbandLinks && streckenbandLinks.links) {
-        let n = normiereStreckenbandName(name);
-        let keyNotiz = [wacheName, strName, String(typ || "").toUpperCase(), n, "*"].join("|");
-        let notizLink = streckenbandLinks.links[keyNotiz] || null;
-        if (notizLink) links = [notizLink];
+    let link = holeStreckenbandLink(wacheName, strName, typ, name, isNaN(baseKm) ? null : baseKm);
+    // Notiz-Übergänge ohne AK/AD: z.B. „Abzweig L 418“
+    if (!link && rf && !rfTextZuAchse(rf, strName, wacheName)) {
+        link = holeStreckenbandLink(wacheName, strName, typ, name, isNaN(baseKm) ? null : baseKm);
+        // zweiter Versuch über Listen-Key mit *
+        if (!link && streckenbandLinks && streckenbandLinks.links) {
+            let n = normiereStreckenbandName(name);
+            let keyNotiz = [wacheName, strName, String(typ || "").toUpperCase(), n, "*"].join("|");
+            link = streckenbandLinks.links[keyNotiz] || null;
+        }
     }
-    let chips = baueStreckenbandLinkChips(links, !!cfg.duessel);
-    let nameHtml = '<div class="sb-name-cell"><div class="sb-name-main">' + nameMain + "</div>" + chips + "</div>";
+    let btn = baueStreckenbandLinkButton(link, !!cfg.duessel);
+    let nameHtml = '<div class="sb-name-cell"><div class="sb-name-main">' + nameMain + "</div>" + btn + "</div>";
     let kmHtml = kmRaw;
     if (!isNaN(baseKm) && cfg.onKmClick) {
         kmHtml = '<a href="#" onclick="' + cfg.onKmClick + "(" + baseKm + '); return false;" title="KM übernehmen">' + kmRaw + "</a>";
     }
     let tr = document.createElement("tr");
-    if (links && links.length) tr.classList.add("sb-row-linked");
+    if (link) tr.classList.add("sb-row-linked");
     tr.innerHTML = "<td>" + typ + "</td><td>" + nameHtml + "</td><td>" + kmHtml + "</td>";
     tbody.appendChild(tr);
 }
@@ -4439,12 +4540,14 @@ function openMap(mode = 'NK') {
     schliesseSidebar();
     setzeMenuSichtbarkeit(false);
     entferneDistanzKartenHandler();
+    entferneFahndungKartenLayer();
     mapMode = mode;
     document.getElementById('map-overlay').style.display = 'flex';
     document.getElementById('nk-map-result').style.display = 'none';
     document.getElementById('map-hint').style.display = 'block';
     document.getElementById('map-action-btn').style.display = 'block';
     document.getElementById('distanz-map-controls').style.display = 'none';
+    document.getElementById('fahndung-map-controls').style.display = 'none';
     document.querySelector('.center-pin').style.display = '';
     if (pruefMapLayer && map) { map.removeLayer(pruefMapLayer); pruefMapLayer = null; }
     entfernePruefVerwaltungsLayer();
@@ -4477,6 +4580,7 @@ function openMap(mode = 'NK') {
 }
 
 function closeMap() {
+    let warFahndung = mapMode === 'FAHNDUNG';
     document.getElementById('map-overlay').style.display = 'none';
     setzeMenuSichtbarkeit(true);
     if (mapLineLayer) { map.removeLayer(mapLineLayer); mapLineLayer = null; }
@@ -4487,9 +4591,12 @@ function closeMap() {
     setzePruefKartenOverlays(false);
     document.getElementById('map-action-btn').style.display = 'block';
     document.getElementById('distanz-map-controls').style.display = 'none';
+    document.getElementById('fahndung-map-controls').style.display = 'none';
     document.querySelector('.center-pin').style.display = '';
     entferneDistanzKartenHandler();
+    entferneFahndungKartenLayer();
     mapMode = 'NK';
+    if (warFahndung) showPage('page-fahndung');
 }
 
 function entferneDistanzKartenHandler() {
@@ -4764,6 +4871,7 @@ function openDistanzMessen() {
 
     schliesseSidebar();
     setzeMenuSichtbarkeit(false);
+    entferneFahndungKartenLayer();
     mapMode = "DISTANZ";
     resetDistanzMessen();
     document.getElementById("map-overlay").style.display = "flex";
@@ -4771,6 +4879,7 @@ function openDistanzMessen() {
     document.getElementById("map-hint").style.display = "none";
     document.getElementById("map-action-btn").style.display = "none";
     document.getElementById("distanz-map-controls").style.display = "block";
+    document.getElementById("fahndung-map-controls").style.display = "none";
     document.getElementById("nk-map-result").style.display = "none";
     document.querySelector(".center-pin").style.display = "";
     if (mapLineLayer && map) { map.removeLayer(mapLineLayer); mapLineLayer = null; }
@@ -5788,12 +5897,14 @@ function openPositionPruefen() {
     schliesseSidebar();
     setzeMenuSichtbarkeit(false);
     entferneDistanzKartenHandler();
+    entferneFahndungKartenLayer();
     mapMode = "PRUEFEN";
     document.getElementById("map-overlay").style.display = "flex";
     let kmText = ctx.km > 0 ? " km " + ctx.km.toFixed(3).replace(".", ",") : "";
     document.getElementById("map-title").innerText = "🗺️ Position prüfen – " + ctx.strName + kmText;
     document.getElementById("map-hint").style.display = "none";
     document.getElementById("map-action-btn").style.display = "none";
+    document.getElementById("fahndung-map-controls").style.display = "none";
     document.getElementById("nk-map-result").style.display = "none";
     document.querySelector(".center-pin").style.display = "none";
     if (mapLineLayer && map) { map.removeLayer(mapLineLayer); mapLineLayer = null; }
@@ -5967,6 +6078,572 @@ function calculateMapResult() {
 }
 
 // --- DISTANZ MESSEN (siehe openDistanzMessen oben) ---
+
+// --- FAHNDUNGSHILFE ---
+function openFahndungshilfe() {
+    showPage('page-fahndung');
+    initFahndungBabDropdown();
+    wechsleFahndungModus(fahndungModus || 'stadt');
+    aktualisiereFahndungEmAnzahl(true);
+    aktualisiereFahndungEmBlock();
+}
+
+function wechsleFahndungModus(modus) {
+    fahndungModus = modus === 'bab' ? 'bab' : 'stadt';
+    let stadt = document.getElementById('fahndung-block-stadt');
+    let bab = document.getElementById('fahndung-block-bab');
+    if (stadt) stadt.classList.toggle('versteckt', fahndungModus !== 'stadt');
+    if (bab) bab.classList.toggle('versteckt', fahndungModus !== 'bab');
+    document.querySelectorAll('input[name="fahndung_modus"]').forEach(r => {
+        r.checked = r.value === fahndungModus;
+    });
+    if (fahndungModus === 'bab') {
+        initFahndungBabDropdown();
+        onFahndungBabWechsel();
+    }
+    aktualisiereFahndungEmBlock();
+}
+
+function aktualisiereFahndungEmBlock() {
+    let block = document.getElementById('fahndung-em-block');
+    if (!block) return;
+    let bereit = false;
+    if (fahndungModus === 'stadt') bereit = !!(fahndungCenter && fahndungCenter.length === 2);
+    else bereit = !!(fahndungBab && fahndungKm > 0 && !isNaN(fahndungKm));
+    block.style.display = bereit ? 'block' : 'none';
+    let formRow = document.querySelector('#fahndung-em-block .fahndung-form-row');
+    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'flex';
+    let span = document.getElementById('fahndung-radius-label');
+    let radiusLabel = document.querySelector('label[for="fahndung-radius"]');
+    if (radiusLabel && span) {
+        radiusLabel.innerHTML = (fahndungModus === 'bab' ? 'Streckenabschnitt: ' : 'Fahndungsradius: ') +
+            '<span id="fahndung-radius-label">' + formatiereFahndungRadiusLabel(fahndungRadiusM) + '</span>';
+    }
+}
+
+function formatiereFahndungRadiusLabel(m) {
+    m = Number(m) || 0;
+    if (m >= 1000) return (m / 1000).toFixed(m % 1000 === 0 ? 0 : 1).replace('.', ',') + ' km';
+    return Math.round(m) + ' m';
+}
+
+function setzeFahndungRadius(wert) {
+    fahndungRadiusM = Math.max(100, Math.min(5000, Number(wert) || 500));
+    let pageLabel = document.getElementById('fahndung-radius-label');
+    let mapLabel = document.getElementById('fahndung-map-radius-label');
+    let pageSlider = document.getElementById('fahndung-radius');
+    let mapSlider = document.getElementById('fahndung-map-radius');
+    let txt = formatiereFahndungRadiusLabel(fahndungRadiusM);
+    if (pageLabel) pageLabel.textContent = txt;
+    if (mapLabel) mapLabel.textContent = txt;
+    if (pageSlider && Number(pageSlider.value) !== fahndungRadiusM) pageSlider.value = fahndungRadiusM;
+    if (mapSlider && Number(mapSlider.value) !== fahndungRadiusM) mapSlider.value = fahndungRadiusM;
+    if (mapMode === 'FAHNDUNG') zeichneFahndungBereich();
+}
+
+function setzeFahndungForm(form) {
+    fahndungForm = form === 'quadrat' ? 'quadrat' : 'kreis';
+    document.querySelectorAll('input[name="fahndung_form"]').forEach(r => { r.checked = r.value === fahndungForm; });
+    document.querySelectorAll('input[name="fahndung_map_form"]').forEach(r => { r.checked = r.value === fahndungForm; });
+    if (mapMode === 'FAHNDUNG') zeichneFahndungBereich();
+}
+
+function aktualisiereFahndungEmAnzahl(skipDraw) {
+    let sel = document.getElementById('fahndung-em-anzahl');
+    fahndungEmAnzahl = Math.max(1, Math.min(8, Number(sel && sel.value) || 2));
+    let alte = fahndungEmNamen.slice();
+    fahndungEmNamen = [];
+    for (let i = 0; i < fahndungEmAnzahl; i++) {
+        fahndungEmNamen.push((alte[i] && String(alte[i]).trim()) ? alte[i] : ('EM ' + (i + 1)));
+    }
+    Object.keys(fahndungEmZuordnung).forEach(k => {
+        let idx = Number(k);
+        if (idx >= fahndungEmAnzahl) delete fahndungEmZuordnung[k];
+        else fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => fahndungEmNamen.indexOf(em) >= 0);
+    });
+    rendereFahndungEmNamen();
+    if (!skipDraw && mapMode === 'FAHNDUNG') {
+        zeichneFahndungBereich();
+        rendereFahndungMapZuordnung();
+    }
+}
+
+function rendereFahndungEmNamen() {
+    let box = document.getElementById('fahndung-em-namen');
+    if (!box) return;
+    box.innerHTML = '';
+    fahndungEmNamen.forEach((name, i) => {
+        let inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = name;
+        inp.style.width = 'auto';
+        inp.style.flex = '1 1 120px';
+        inp.style.marginTop = '0';
+        inp.style.minWidth = '100px';
+        inp.placeholder = 'EM ' + (i + 1);
+        inp.onchange = () => {
+            let v = String(inp.value || '').trim() || ('EM ' + (i + 1));
+            let alt = fahndungEmNamen[i];
+            fahndungEmNamen[i] = v;
+            Object.keys(fahndungEmZuordnung).forEach(k => {
+                fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).map(em => em === alt ? v : em);
+            });
+            if (mapMode === 'FAHNDUNG') {
+                zeichneFahndungBereich();
+                rendereFahndungMapZuordnung();
+            }
+        };
+        box.appendChild(inp);
+    });
+}
+
+function sucheFahndungAdresseDebounced() {
+    clearTimeout(fahndungAdresseTimer);
+    fahndungAdresseTimer = setTimeout(sucheFahndungAdresse, 450);
+}
+
+async function sucheFahndungAdresse() {
+    let q = String(document.getElementById('fahndung-adresse').value || '').trim();
+    let box = document.getElementById('fahndung-vorschlaege');
+    if (!box) return;
+    if (q.length < 3) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+    }
+    try {
+        let url = 'https://nominatim.openstreetmap.org/search?format=json&addressdetails=0&limit=6&countrycodes=de&q=' + encodeURIComponent(q);
+        let res = await fetch(url, { headers: { 'Accept-Language': 'de' } });
+        let data = await res.json();
+        if (!Array.isArray(data) || !data.length) {
+            box.innerHTML = '<div style="padding:10px;font-size:0.85em;color:var(--text-secondary);">Keine Treffer</div>';
+            box.style.display = 'block';
+            return;
+        }
+        box.innerHTML = '';
+        data.forEach(item => {
+            let btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'fahndung-vorschlag';
+            btn.textContent = item.display_name || (item.lat + ', ' + item.lon);
+            btn.onclick = () => waehleFahndungAdresse(item);
+            box.appendChild(btn);
+        });
+        box.style.display = 'block';
+    } catch (e) {
+        box.innerHTML = '<div style="padding:10px;font-size:0.85em;color:#900;">Adresssuche fehlgeschlagen</div>';
+        box.style.display = 'block';
+    }
+}
+
+function waehleFahndungAdresse(item) {
+    let lat = parseFloat(item.lat);
+    let lon = parseFloat(item.lon);
+    if (isNaN(lat) || isNaN(lon)) return;
+    fahndungCenter = [lon, lat];
+    fahndungAdresseLabel = item.display_name || (lat.toFixed(5) + ', ' + lon.toFixed(5));
+    document.getElementById('fahndung-adresse').value = fahndungAdresseLabel.split(',').slice(0, 3).join(',');
+    let box = document.getElementById('fahndung-vorschlaege');
+    if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+    let meta = document.getElementById('fahndung-adresse-meta');
+    if (meta) {
+        meta.style.display = 'block';
+        meta.textContent = '📍 ' + fahndungAdresseLabel;
+    }
+    aktualisiereFahndungEmBlock();
+}
+
+function initFahndungBabDropdown() {
+    let drop = document.getElementById('fahndung-bab');
+    if (!drop) return;
+    let saved = drop.value || fahndungBab;
+    drop.innerHTML = '';
+    holeAlleAutobahnen().forEach(a => drop.add(new Option(a, a)));
+    if (saved && Array.from(drop.options).some(o => o.value === saved)) drop.value = saved;
+    else if (drop.options.length) drop.selectedIndex = 0;
+    fahndungBab = drop.value || '';
+}
+
+function onFahndungBabWechsel() {
+    fahndungBab = document.getElementById('fahndung-bab').value || '';
+    fahndungKm = 0;
+    document.getElementById('fahndung-km').value = '';
+    fuelleFahndungStreckenband();
+    aktualisiereFahndungEmBlock();
+}
+
+function onFahndungKmEingabe() {
+    let km = parseFloat(String(document.getElementById('fahndung-km').value || '').replace(',', '.'));
+    fahndungKm = (!isNaN(km) && km > 0) ? km : 0;
+    if (fahndungKm > 0 && fahndungBab) {
+        let coords = holeKoordinateFuerKM(fahndungBab, fahndungKm, null, { kmOnly: true });
+        if (coords) fahndungCenter = coords.slice();
+    }
+    aktualisiereFahndungEmBlock();
+}
+
+function uebernehmeKmAusFahndungListe(kmWert) {
+    let km = Number(kmWert);
+    if (!(km > 0) || isNaN(km)) return;
+    document.getElementById('fahndung-km').value = km.toFixed(3).replace('.', ',');
+    fahndungKm = km;
+    if (fahndungBab) {
+        let coords = holeKoordinateFuerKM(fahndungBab, fahndungKm, null, { kmOnly: true });
+        if (coords) fahndungCenter = coords.slice();
+    }
+    aktualisiereFahndungEmBlock();
+}
+
+function fuelleFahndungStreckenband() {
+    let tbody = document.getElementById('fahndung-liste');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    let strName = fahndungBab || document.getElementById('fahndung-bab').value;
+    if (!strName) {
+        tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'>Keine BAB gewählt.</td></tr>";
+        return;
+    }
+    let segs = holeDuesselWachSegmente(strName);
+    if (!segs.length) {
+        tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'>Kein Streckenband hinterlegt.</td></tr>";
+        return;
+    }
+    segs.forEach(seg => {
+        let listen = (datenWachen[seg.wache].listen || {})[strName] || [];
+        listen.forEach(e => {
+            let typ = e[0], name = e[1], kmRaw = e[2], rf = e[3];
+            let baseKm = parseFloat(String(kmRaw || '').split('-')[0].replace(',', '.'));
+            let nameHtml = name + (rf ? '<br><span style="font-size:0.85em;color:var(--text-secondary);">' + rf + '</span>' : '');
+            let kmHtml = kmRaw;
+            if (!isNaN(baseKm)) {
+                kmHtml = '<a href="#" onclick="uebernehmeKmAusFahndungListe(' + baseKm + '); return false;" title="KM übernehmen">' + kmRaw + '</a>';
+            }
+            let tr = document.createElement('tr');
+            tr.innerHTML = '<td>' + typ + '</td><td>' + nameHtml + '</td><td>' + kmHtml + '</td>';
+            tbody.appendChild(tr);
+        });
+    });
+}
+
+function entferneFahndungKartenLayer() {
+    if (fahndungMapLayer && map) {
+        try { map.removeLayer(fahndungMapLayer); } catch (e) {}
+    }
+    fahndungMapLayer = null;
+}
+
+function destinationCoord(center, distKm, bearing) {
+    return turf.getCoord(turf.destination(turf.point(center), distKm, bearing, { units: 'kilometers' }));
+}
+
+function baueFahndungKreisSektor(center, radiusKm, startDeg, endDeg, steps) {
+    steps = steps || 24;
+    let coords = [center.slice()];
+    let span = endDeg - startDeg;
+    for (let i = 0; i <= steps; i++) {
+        let b = startDeg + (span * i / steps);
+        coords.push(destinationCoord(center, radiusKm, b));
+    }
+    coords.push(center.slice());
+    return turf.polygon([coords]);
+}
+
+function baueFahndungQuadratSektoren(center, radiusKm, anzahl) {
+    let n = destinationCoord(center, radiusKm, 0);
+    let o = destinationCoord(center, radiusKm, 90);
+    let s = destinationCoord(center, radiusKm, 180);
+    let w = destinationCoord(center, radiusKm, 270);
+    let west = w[0], east = o[0], north = n[1], south = s[1];
+    let polys = [];
+    if (anzahl === 4) {
+        let midLon = center[0], midLat = center[1];
+        polys.push(turf.polygon([[[midLon, midLat], [east, midLat], [east, north], [midLon, north], [midLon, midLat]]]));
+        polys.push(turf.polygon([[[midLon, midLat], [midLon, north], [west, north], [west, midLat], [midLon, midLat]]]));
+        polys.push(turf.polygon([[[midLon, midLat], [west, midLat], [west, south], [midLon, south], [midLon, midLat]]]));
+        polys.push(turf.polygon([[[midLon, midLat], [midLon, south], [east, south], [east, midLat], [midLon, midLat]]]));
+        return polys;
+    }
+    for (let i = 0; i < anzahl; i++) {
+        let t0 = i / anzahl;
+        let t1 = (i + 1) / anzahl;
+        let lon0 = west + (east - west) * t0;
+        let lon1 = west + (east - west) * t1;
+        polys.push(turf.polygon([[[lon0, south], [lon1, south], [lon1, north], [lon0, north], [lon0, south]]]));
+    }
+    return polys;
+}
+
+function baueFahndungBabRechteck(strName, km, radiusM) {
+    let halfKm = Math.max(0.05, (radiusM || 500) / 1000);
+    let widthKm = Math.max(0.04, Math.min(0.25, halfKm * 0.35));
+    let centerCoord = holeKoordinateFuerKM(strName, km, null, { kmOnly: true });
+    if (!centerCoord) return null;
+    let bearing = berechneFahrtBearing(strName, km) || 0;
+    let von = turf.destination(turf.point(centerCoord), halfKm, bearing - 180, { units: 'kilometers' });
+    let bis = turf.destination(turf.point(centerCoord), halfKm, bearing, { units: 'kilometers' });
+    let polys = [];
+    let n = fahndungEmAnzahl || 1;
+    for (let i = 0; i < n; i++) {
+        let a0 = i / n;
+        let a1 = (i + 1) / n;
+        let p0 = turf.destination(von, turf.distance(von, bis, { units: 'kilometers' }) * a0, bearing, { units: 'kilometers' });
+        let p1 = turf.destination(von, turf.distance(von, bis, { units: 'kilometers' }) * a1, bearing, { units: 'kilometers' });
+        let l0 = turf.destination(p0, widthKm, bearing - 90, { units: 'kilometers' });
+        let r0 = turf.destination(p0, widthKm, bearing + 90, { units: 'kilometers' });
+        let l1 = turf.destination(p1, widthKm, bearing - 90, { units: 'kilometers' });
+        let r1 = turf.destination(p1, widthKm, bearing + 90, { units: 'kilometers' });
+        polys.push(turf.polygon([[turf.getCoord(l0), turf.getCoord(r0), turf.getCoord(r1), turf.getCoord(l1), turf.getCoord(l0)]]));
+    }
+    return { center: centerCoord, polys: polys, bearing: bearing };
+}
+
+function holeFahndungSektorPolygone() {
+    let anzahl = fahndungEmAnzahl || 1;
+    if (fahndungModus === 'bab' && fahndungBab && fahndungKm > 0) {
+        let bab = baueFahndungBabRechteck(fahndungBab, fahndungKm, fahndungRadiusM);
+        if (bab) {
+            fahndungCenter = bab.center.slice();
+            return bab.polys;
+        }
+    }
+    if (!fahndungCenter) return [];
+    let radiusKm = fahndungRadiusM / 1000;
+    if (fahndungForm === 'kreis') {
+        let polys = [];
+        let step = 360 / anzahl;
+        for (let i = 0; i < anzahl; i++) {
+            polys.push(baueFahndungKreisSektor(fahndungCenter, radiusKm, -90 + i * step, -90 + (i + 1) * step));
+        }
+        return polys;
+    }
+    return baueFahndungQuadratSektoren(fahndungCenter, radiusKm, anzahl);
+}
+
+function zoneLabelText(idx) {
+    let assigned = fahndungEmZuordnung[idx] || [];
+    let basis = 'Bereich ' + (idx + 1);
+    if (!assigned.length) return basis;
+    return basis + ': ' + assigned.join(', ');
+}
+
+function zeichneFahndungBereich() {
+    if (!map || mapMode !== 'FAHNDUNG') return;
+    entferneFahndungKartenLayer();
+    fahndungMapLayer = L.layerGroup().addTo(map);
+    let polys = holeFahndungSektorPolygone();
+    if (!polys.length) return;
+    let bounds = [];
+    polys.forEach((poly, idx) => {
+        let farbe = FAHNDUNG_FARBEN[idx % FAHNDUNG_FARBEN.length];
+        L.geoJSON(poly, {
+            style: { color: farbe, weight: 2, fillColor: farbe, fillOpacity: 0.28 },
+            onEachFeature: function(feature, layer) {
+                layer.on('click', function() {
+                    if (fahndungSelectedEm) {
+                        weiseEmBereichZu(fahndungSelectedEm, idx);
+                        fahndungSelectedEm = null;
+                        rendereFahndungMapZuordnung();
+                        zeichneFahndungBereich();
+                    }
+                });
+            }
+        }).addTo(fahndungMapLayer);
+        try {
+            let c = turf.getCoord(turf.centroid(poly));
+            L.marker([c[1], c[0]], {
+                icon: L.divIcon({
+                    className: 'fahndung-zone-label',
+                    html: '<span>' + zoneLabelText(idx) + '</span>',
+                    iconSize: null
+                }),
+                interactive: false
+            }).addTo(fahndungMapLayer);
+            bounds.push([c[1], c[0]]);
+            let ring = (poly.geometry && poly.geometry.coordinates && poly.geometry.coordinates[0]) || [];
+            ring.forEach(coord => bounds.push([coord[1], coord[0]]));
+        } catch (e) {}
+    });
+    if (fahndungCenter) {
+        L.circleMarker([fahndungCenter[1], fahndungCenter[0]], {
+            radius: 7, color: '#fff', fillColor: '#007BFF', fillOpacity: 1, weight: 2
+        }).addTo(fahndungMapLayer);
+    }
+    try {
+        if (bounds.length) map.fitBounds(bounds, { padding: [40, 40] });
+    } catch (e) {}
+}
+
+function holeUnzugeordneteEms() {
+    let assigned = new Set();
+    Object.keys(fahndungEmZuordnung).forEach(k => {
+        (fahndungEmZuordnung[k] || []).forEach(em => assigned.add(em));
+    });
+    return fahndungEmNamen.filter(em => !assigned.has(em));
+}
+
+function weiseEmBereichZu(emName, zoneIdx) {
+    if (!emName || zoneIdx < 0) return;
+    Object.keys(fahndungEmZuordnung).forEach(k => {
+        fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
+        if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
+    });
+    if (!fahndungEmZuordnung[zoneIdx]) fahndungEmZuordnung[zoneIdx] = [];
+    fahndungEmZuordnung[zoneIdx].push(emName);
+}
+
+function entferneEmAusBereich(emName) {
+    Object.keys(fahndungEmZuordnung).forEach(k => {
+        fahndungEmZuordnung[k] = (fahndungEmZuordnung[k] || []).filter(em => em !== emName);
+        if (!fahndungEmZuordnung[k].length) delete fahndungEmZuordnung[k];
+    });
+}
+
+function baueFahndungEmChip(emName, inZone) {
+    let chip = document.createElement('span');
+    chip.className = 'fahndung-em-chip';
+    chip.textContent = emName;
+    chip.draggable = true;
+    chip.dataset.em = emName;
+    chip.title = inZone ? 'Ziehen oder tippen zum Entfernen' : 'Ziehen auf Bereich oder tippen, dann Bereich wählen';
+    chip.addEventListener('dragstart', function(ev) {
+        fahndungDragEm = emName;
+        chip.classList.add('dragging');
+        try { ev.dataTransfer.setData('text/plain', emName); ev.dataTransfer.effectAllowed = 'move'; } catch (e) {}
+    });
+    chip.addEventListener('dragend', function() {
+        fahndungDragEm = null;
+        chip.classList.remove('dragging');
+    });
+    chip.addEventListener('click', function() {
+        if (inZone) {
+            entferneEmAusBereich(emName);
+            rendereFahndungMapZuordnung();
+            zeichneFahndungBereich();
+            return;
+        }
+        fahndungSelectedEm = (fahndungSelectedEm === emName) ? null : emName;
+        rendereFahndungMapZuordnung();
+    });
+    if (!inZone && fahndungSelectedEm === emName) {
+        chip.style.outline = '2px solid #ffc107';
+        chip.style.outlineOffset = '2px';
+    }
+    return chip;
+}
+
+function rendereFahndungMapZuordnung() {
+    let pool = document.getElementById('fahndung-map-em-pool');
+    let list = document.getElementById('fahndung-map-zone-list');
+    if (!pool || !list) return;
+    pool.innerHTML = '';
+    list.innerHTML = '';
+    holeUnzugeordneteEms().forEach(em => pool.appendChild(baueFahndungEmChip(em, false)));
+    if (!pool.children.length) {
+        pool.innerHTML = '<span style="font-size:0.82em;color:var(--text-secondary);">Alle EM zugeordnet</span>';
+    }
+    for (let i = 0; i < fahndungEmAnzahl; i++) {
+        let zone = document.createElement('div');
+        zone.className = 'fahndung-zone-drop';
+        zone.dataset.zone = String(i);
+        let farbe = FAHNDUNG_FARBEN[i % FAHNDUNG_FARBEN.length];
+        zone.innerHTML = '<strong style="color:' + farbe + ';">Bereich ' + (i + 1) + '</strong>';
+        let ems = document.createElement('div');
+        ems.className = 'fahndung-zone-ems';
+        (fahndungEmZuordnung[i] || []).forEach(em => ems.appendChild(baueFahndungEmChip(em, true)));
+        zone.appendChild(ems);
+        zone.addEventListener('dragover', function(ev) {
+            ev.preventDefault();
+            zone.classList.add('drag-over');
+        });
+        zone.addEventListener('dragleave', function() { zone.classList.remove('drag-over'); });
+        zone.addEventListener('drop', function(ev) {
+            ev.preventDefault();
+            zone.classList.remove('drag-over');
+            let em = fahndungDragEm || (ev.dataTransfer && ev.dataTransfer.getData('text/plain'));
+            if (!em) return;
+            weiseEmBereichZu(em, i);
+            fahndungSelectedEm = null;
+            rendereFahndungMapZuordnung();
+            zeichneFahndungBereich();
+        });
+        zone.addEventListener('click', function() {
+            if (!fahndungSelectedEm) return;
+            weiseEmBereichZu(fahndungSelectedEm, i);
+            fahndungSelectedEm = null;
+            rendereFahndungMapZuordnung();
+            zeichneFahndungBereich();
+        });
+        list.appendChild(zone);
+    }
+}
+
+function oeffneFahndungKarte() {
+    if (!geoDatenBereit) {
+        alert('Kartendaten werden noch geladen. Bitte kurz warten.');
+        return;
+    }
+    if (fahndungModus === 'stadt') {
+        if (!fahndungCenter) {
+            alert('Bitte zuerst eine Adresse auswählen.');
+            return;
+        }
+    } else {
+        if (!fahndungBab || !(fahndungKm > 0)) {
+            alert('Bitte BAB und Kilometer wählen.');
+            return;
+        }
+        let coords = holeKoordinateFuerKM(fahndungBab, fahndungKm, null, { kmOnly: true });
+        if (!coords) {
+            alert('Kartenposition für diesen KM konnte nicht ermittelt werden.');
+            return;
+        }
+        fahndungCenter = coords.slice();
+    }
+    aktualisiereFahndungEmAnzahl(true);
+    schliesseSidebar();
+    setzeMenuSichtbarkeit(false);
+    entferneDistanzKartenHandler();
+    mapMode = 'FAHNDUNG';
+    document.getElementById('map-overlay').style.display = 'flex';
+    document.getElementById('map-title').innerText = fahndungModus === 'bab'
+        ? ('🔍 Fahndung – ' + fahndungBab + ' km ' + fahndungKm.toFixed(3).replace('.', ','))
+        : '🔍 Fahndung – Stadt';
+    document.getElementById('map-hint').style.display = 'none';
+    document.getElementById('map-action-btn').style.display = 'none';
+    document.getElementById('distanz-map-controls').style.display = 'none';
+    document.getElementById('fahndung-map-controls').style.display = 'block';
+    document.getElementById('nk-map-result').style.display = 'none';
+    document.querySelector('.center-pin').style.display = 'none';
+    if (mapLineLayer && map) { map.removeLayer(mapLineLayer); mapLineLayer = null; }
+    if (pruefMapLayer && map) { map.removeLayer(pruefMapLayer); pruefMapLayer = null; }
+    entfernePruefVerwaltungsLayer();
+    if (pruefOverlayLayer && map) { map.removeLayer(pruefOverlayLayer); pruefOverlayLayer = null; }
+    setzePruefKartenOverlays(false);
+    setzeFahndungForm(fahndungForm);
+    setzeFahndungRadius(fahndungRadiusM);
+    let formRow = document.querySelector('#fahndung-map-controls .fahndung-form-row');
+    if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'flex';
+    let mapRadiusLabel = document.querySelector('label[for="fahndung-map-radius"]');
+    if (mapRadiusLabel) {
+        mapRadiusLabel.innerHTML = (fahndungModus === 'bab' ? 'Streckenabschnitt: ' : 'Radius: ') +
+            '<span id="fahndung-map-radius-label">' + formatiereFahndungRadiusLabel(fahndungRadiusM) + '</span>';
+    }
+    let c = fahndungCenter;
+    if (!map) {
+        map = L.map('karte', { zoomControl: false }).setView([c[1], c[0]], 15);
+        let osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, maxZoom: 22 });
+        let satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, maxZoom: 22 });
+        osmLayer.addTo(map);
+        L.control.layers({ 'Standard Karte': osmLayer, 'Satellit': satLayer }).addTo(map);
+    } else {
+        map.setView([c[1], c[0]], 15);
+    }
+    rendereFahndungMapZuordnung();
+    setTimeout(() => {
+        map.invalidateSize();
+        zeichneFahndungBereich();
+    }, 200);
+}
 
 // --- WEG ZEIT RECHNER FUNKTIONEN ---
 function toggleSpeedMode() {
