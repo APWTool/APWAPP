@@ -819,7 +819,8 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
 
     #page-duessel,
     #page-wegzeit,
-    #page-fahndung {
+    #page-fahndung,
+    #page-tatbestand {
         max-width: 920px;
     }
 
@@ -843,6 +844,129 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
     }
+}
+
+/* Tatbestandssuche */
+#page-tatbestand { max-width: 560px; }
+.tb-loading {
+    text-align: center; color: var(--text-secondary); padding: 36px 12px;
+    font-size: 0.95rem;
+}
+.tb-loading-spinner {
+    width: 28px; height: 28px; margin: 0 auto 12px; border-radius: 50%;
+    border: 3px solid var(--hairline); border-top-color: var(--accent);
+    animation: tb-spin 0.7s linear infinite;
+}
+@keyframes tb-spin { to { transform: rotate(360deg); } }
+.tb-breadcrumb {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px;
+    margin: 0 0 12px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.35;
+}
+.tb-crumb {
+    width: auto !important; display: inline-flex; align-items: center;
+    background: transparent !important; color: var(--accent) !important; border: none !important;
+    padding: 4px 6px !important; margin: 0 !important; min-height: 0 !important;
+    font-size: inherit !important; font-weight: 600; cursor: pointer; border-radius: 8px;
+    box-shadow: none !important; transform: none !important;
+}
+.tb-crumb:hover { background: var(--accent-soft) !important; filter: none; }
+.tb-crumb:active { transform: none !important; background: var(--accent-soft) !important; }
+.tb-crumb-sep { color: var(--text-tertiary); user-select: none; padding: 0 2px; }
+.tb-crumb-current { color: var(--text-main); font-weight: 650; padding: 4px 6px; }
+.tb-tiles {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+}
+.tb-tile {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 4px; width: 100%; min-height: 72px; padding: 14px 12px !important; margin: 0 !important;
+    text-align: left; background: var(--bg-fill) !important; color: var(--text-main) !important;
+    border: none !important; border-radius: 14px; cursor: pointer; font-weight: 650;
+    font-size: 0.88rem; line-height: 1.3; box-shadow: none !important;
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.tb-tile:hover { background: rgba(255,255,255,0.55) !important; filter: none; }
+[data-theme="dark"] .tb-tile:hover { background: rgba(255,255,255,0.08) !important; }
+.tb-tile:active { transform: scale(0.97); background: var(--bg-fill) !important; }
+.tb-tile--back {
+    grid-column: 1 / -1; min-height: 48px; flex-direction: row; align-items: center;
+    gap: 8px; background: transparent !important; border: 1px dashed var(--input-border-strong) !important;
+    color: var(--text-secondary) !important; font-weight: 600;
+}
+.tb-tile--back:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: transparent !important; }
+.tb-tile-count {
+    font-size: 0.72rem; font-weight: 600; color: var(--text-secondary);
+    letter-spacing: 0.02em;
+}
+.tb-tile-label { word-break: break-word; }
+.tb-filters {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px;
+}
+.tb-filters select,
+.tb-filters input {
+    margin: 0; font-size: 0.88rem; min-height: 44px;
+}
+.tb-filter-full { grid-column: 1 / -1; }
+.tb-filter-row {
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 4px 2px;
+}
+.tb-results {
+    display: flex; flex-direction: column; gap: 0; border: 1px solid var(--hairline);
+    border-radius: var(--radius-md); overflow: hidden; max-height: min(52vh, 420px);
+    overflow-y: auto; background: var(--bg-card); margin-bottom: 12px;
+}
+.tb-result {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+    width: 100%; margin: 0 !important; padding: 12px 14px !important; text-align: left;
+    background: transparent !important; color: var(--text-main) !important; border: none !important;
+    border-bottom: 1px solid var(--hairline) !important; border-radius: 0 !important;
+    font-weight: 400; font-size: 0.88rem; cursor: pointer; line-height: 1.35;
+    min-height: 52px; box-shadow: none !important; transform: none !important;
+}
+.tb-result:last-child { border-bottom: none !important; }
+.tb-result:hover { background: var(--bg-fill) !important; filter: none; }
+.tb-result:active { background: var(--bg-fill) !important; transform: none !important; }
+.tb-result.active { background: var(--accent-soft) !important; }
+.tb-result-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; width: 100%; }
+.tb-result-tbnr {
+    flex: 0 0 auto; font-weight: 700; font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--accent);
+}
+.tb-result-text { flex: 1 1 12rem; min-width: 0; }
+.tb-result-meta {
+    display: block; width: 100%; margin-top: 0; font-size: 0.78rem; color: var(--text-secondary);
+}
+.tb-empty {
+    text-align: center; color: var(--text-secondary); padding: 24px 12px; font-size: 0.9rem;
+}
+.tb-detail {
+    margin-top: 4px; padding: 14px; border: 1px solid var(--hairline);
+    border-radius: var(--radius-md); background: var(--result-bg);
+}
+.tb-detail-head {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 10px;
+}
+.tb-detail-tbnr {
+    font-size: 1.15rem; font-weight: 750; font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent);
+}
+.tb-detail-path { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.35; }
+.tb-detail-text {
+    font-size: 0.95rem; line-height: 1.45; margin: 0 0 12px; color: var(--text-main);
+}
+.tb-detail-grid {
+    display: flex; flex-direction: column; gap: 0;
+    border: 1px solid var(--hairline); border-radius: var(--radius-md); overflow: hidden;
+    background: var(--bg-card);
+}
+html.schrift-gross .tb-tile { font-size: 0.95em; font-weight: 700; min-height: 80px; }
+html.schrift-gross .tb-result { font-size: 1em; font-weight: 500; }
+html.schrift-gross .tb-detail-text { font-size: 1em; }
+
+@media (min-width: 900px) {
+    #page-tatbestand { max-width: 920px; }
+    .tb-tiles { grid-template-columns: 1fr 1fr 1fr; }
 }
 
 </style>
@@ -924,6 +1048,7 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('wegzeit')">⏱️ Weg-Zeit Rechner</button>
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('distanz')">📏 Distanz messen</button>
         <button type="button" class="sidebar-btn" onclick="sidebarAktion('fahndung')">🔍 Fahndungshilfe</button>
+        <button type="button" class="sidebar-btn" onclick="sidebarAktion('tatbestand')">⚖️ Tatbestandssuche</button>
     </nav>
     <div class="sidebar-footer">
         <button type="button" class="sidebar-btn sidebar-btn--sub" onclick="sidebarAktion('impressum')">Impressum</button>
@@ -1128,6 +1253,62 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
         <div class="fahndung-section-title" style="margin-top:6px;">EM-Namen</div>
         <div id="fahndung-em-namen" class="fahndung-em-namen"></div>
         <button type="button" class="fahndung-cta" onclick="oeffneFahndungKarte()">🗺️ Fahndungsbereich auf Karte</button>
+    </div>
+    <button class="btn-action" onclick="showPage('page-main')">Zurück zur Hauptseite</button>
+</div>
+
+<div class="card" id="page-tatbestand" style="display:none;">
+    <h2>Tatbestandssuche</h2>
+    <div class="fahndung-seg" role="tablist" aria-label="Tatbestandsmodus">
+        <button type="button" id="tb-tab-kacheln" class="active" onclick="wechsleTbModus('kacheln')">Kacheln</button>
+        <button type="button" id="tb-tab-suche" onclick="wechsleTbModus('suche')">Suche</button>
+    </div>
+    <div id="tb-loading" class="tb-loading" style="display:none;">
+        <div class="tb-loading-spinner" aria-hidden="true"></div>
+        Tatbestände werden geladen …
+    </div>
+    <div id="tb-error" class="tb-empty" style="display:none;"></div>
+    <div id="tb-content" style="display:none;">
+        <div id="tb-block-kacheln" class="fahndung-block">
+            <div id="tb-breadcrumb" class="tb-breadcrumb"></div>
+            <div id="tb-tiles" class="tb-tiles"></div>
+            <div id="tb-kachel-liste" class="tb-results" style="display:none;"></div>
+        </div>
+        <div id="tb-block-suche" class="fahndung-block versteckt">
+            <input id="tb-suche" type="search" placeholder="Freitext, TBNR oder Schlagwort …" autocomplete="off" oninput="tbSucheDebounced()">
+            <div class="tb-filters">
+                <select id="tb-filter-vorschrift" onchange="tbSucheJetzt()">
+                    <option value="">Vorschrift (alle)</option>
+                </select>
+                <select id="tb-filter-kategorie" onchange="tbSucheJetzt()">
+                    <option value="">§ / Kategorie (alle)</option>
+                </select>
+                <select id="tb-filter-punkte" onchange="tbSucheJetzt()">
+                    <option value="">Punkte (alle)</option>
+                    <option value="0">0 Punkte</option>
+                    <option value="1">1 Punkt</option>
+                    <option value="2">2 Punkte</option>
+                    <option value="3">3+ Punkte</option>
+                </select>
+                <select id="tb-filter-betrag" onchange="tbSucheJetzt()">
+                    <option value="">Betrag (alle)</option>
+                    <option value="0-55">bis 55 €</option>
+                    <option value="55-100">55–100 €</option>
+                    <option value="100-200">100–200 €</option>
+                    <option value="200+">über 200 €</option>
+                    <option value="null">ohne Regelsatz</option>
+                </select>
+                <input id="tb-filter-tbnr" class="tb-filter-full" type="search" placeholder="TBNR (z. B. 103636)" inputmode="numeric" autocomplete="off" oninput="tbSucheDebounced()">
+                <div class="tb-filter-row">
+                    <span class="setting-label">Nur aktive Tatbestände</span>
+                    <button type="button" class="toggle-switch is-on" id="toggle-tbAktiv" onclick="toggleTbNurAktiv()" aria-pressed="true">On</button>
+                </div>
+            </div>
+            <div id="tb-suche-meta" class="fahndung-meta" style="display:none;"></div>
+            <div id="tb-suche-liste" class="tb-results" style="display:none;"></div>
+            <div id="tb-suche-leer" class="tb-empty" style="display:none;">Keine Treffer.</div>
+        </div>
+        <div id="tb-detail" class="tb-detail" style="display:none;"></div>
     </div>
     <button class="btn-action" onclick="showPage('page-main')">Zurück zur Hauptseite</button>
 </div>
@@ -1381,6 +1562,7 @@ function showPage(pageId) {
    document.getElementById('page-wegzeit').style.display = 'none';
    document.getElementById('page-zustaendigkeiten').style.display = 'none';
    document.getElementById('page-fahndung').style.display = 'none';
+   document.getElementById('page-tatbestand').style.display = 'none';
    document.getElementById('page-einstellungen').style.display = 'none';
    document.getElementById('page-impressum').style.display = 'none';
    document.getElementById('page-hinweise').style.display = 'none';
@@ -1449,6 +1631,7 @@ function sidebarAktion(aktion) {
     else if (aktion === 'wegzeit') showPage('page-wegzeit');
     else if (aktion === 'distanz') openDistanzMessen();
     else if (aktion === 'fahndung') openFahndungshilfe();
+    else if (aktion === 'tatbestand') openTatbestandssuche();
     else if (aktion === 'impressum') showPage('page-impressum');
     else if (aktion === 'hinweise') showPage('page-hinweise');
     else if (aktion === 'einstellungen') showPage('page-einstellungen');
@@ -1457,6 +1640,522 @@ function sidebarAktion(aktion) {
 function openZustaendigkeitenSeite() {
     showPage('page-zustaendigkeiten');
     aktualisiereZustaendigkeitenSeite();
+}
+
+/* === Tatbestandssuche === */
+const TB_DATA_URL = 'data/tatbestaende.json';
+const TB_LIST_FEW = 12;
+let tbData = null;
+let tbByTbnr = {};
+let tbLoadPromise = null;
+let tbModus = 'kacheln';
+let tbStack = [];
+let tbNurAktiv = true;
+let tbSearchTimer = null;
+let tbSelectedTbnr = null;
+
+function openTatbestandssuche() {
+    showPage('page-tatbestand');
+    ladeTatbestaende().then(() => {
+        wechsleTbModus(tbModus || 'kacheln');
+        if (tbModus === 'kacheln') renderTbKacheln();
+        else tbSucheJetzt();
+    }).catch(() => {});
+}
+
+function ladeTatbestaende() {
+    if (tbData) return Promise.resolve(tbData);
+    if (tbLoadPromise) return tbLoadPromise;
+    let loading = document.getElementById('tb-loading');
+    let content = document.getElementById('tb-content');
+    let err = document.getElementById('tb-error');
+    if (loading) loading.style.display = '';
+    if (content) content.style.display = 'none';
+    if (err) { err.style.display = 'none'; err.textContent = ''; }
+    tbLoadPromise = fetch(TB_DATA_URL, { cache: 'default' })
+        .then(r => {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        })
+        .then(data => {
+            tbData = data || {};
+            tbByTbnr = {};
+            (tbData.tatbestaende || []).forEach(tb => {
+                let id = tb.tbnr || tb.id;
+                if (id) tbByTbnr[id] = tb;
+            });
+            tbData.auswahlbaum = tbNormalisiereAuswahlbaum(tbData.auswahlbaum);
+            if (!tbData.auswahlbaum) {
+                tbData.auswahlbaum = baueTbFallbackBaum();
+                tbData.auswahlbaumQuelle = 'fallback-categories';
+            } else {
+                tbData.auswahlbaumQuelle = tbData.auswahlbaumQuelle || 'pfad-enriched';
+            }
+            fuelleTbFilterOptionen();
+            if (loading) loading.style.display = 'none';
+            if (content) content.style.display = '';
+            return tbData;
+        })
+        .catch(e => {
+            tbLoadPromise = null;
+            if (loading) loading.style.display = 'none';
+            if (err) {
+                err.style.display = '';
+                err.textContent = 'Tatbestände konnten nicht geladen werden. Bitte später erneut versuchen.';
+            }
+            throw e;
+        });
+    return tbLoadPromise;
+}
+
+function tbNormalisiereAuswahlbaum(raw) {
+    if (!raw) return null;
+    if (Array.isArray(raw)) {
+        if (!raw.length) return null;
+        return { id: 'root', label: 'Tatbestände', children: raw, count: null };
+    }
+    if (typeof raw === 'object' && (Array.isArray(raw.children) || raw.tbnr || raw.tbnrs)) {
+        return raw;
+    }
+    return null;
+}
+
+function baueTbFallbackBaum() {
+    let cats = tbData.categories || [];
+    let katTbnrs = {};
+    (tbData.tatbestaende || []).forEach(tb => {
+        if (!tb.aktiv) return;
+        let kid = tb.kategorieId || 'sonstige';
+        if (!katTbnrs[kid]) katTbnrs[kid] = [];
+        katTbnrs[kid].push(tb.tbnr || tb.id);
+    });
+    let byGroup = {};
+    cats.forEach(c => {
+        let g = c.group || 'Sonstige';
+        if (!byGroup[g]) byGroup[g] = [];
+        byGroup[g].push(c);
+    });
+    let children = [];
+    Object.keys(byGroup).sort().forEach(group => {
+        let kids = [];
+        let gcount = 0;
+        byGroup[group].slice().sort((a, b) => String(a.label || '').localeCompare(String(b.label || ''), 'de')).forEach(c => {
+            let tbnrs = katTbnrs[c.id] || [];
+            if (!tbnrs.length) return;
+            gcount += tbnrs.length;
+            let node = { id: c.id, label: c.label || c.id, count: tbnrs.length };
+            if (tbnrs.length === 1) node.tbnr = tbnrs[0];
+            else node.tbnrs = tbnrs;
+            kids.push(node);
+        });
+        if (!kids.length) return;
+        children.push({
+            id: 'group-' + String(group).toLowerCase().replace(/\s+/g, '-'),
+            label: group,
+            count: gcount,
+            children: kids
+        });
+    });
+    return { id: 'root', label: 'Tatbestände', count: null, children: children };
+}
+
+function fuelleTbFilterOptionen() {
+    let vors = document.getElementById('tb-filter-vorschrift');
+    let kat = document.getElementById('tb-filter-kategorie');
+    if (!vors || !kat || !tbData) return;
+    let groups = {};
+    (tbData.categories || []).forEach(c => {
+        let g = c.group || 'Sonstige';
+        groups[g] = true;
+    });
+    vors.innerHTML = '<option value="">Vorschrift (alle)</option>';
+    Object.keys(groups).sort().forEach(g => {
+        let opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        vors.appendChild(opt);
+    });
+    kat.innerHTML = '<option value="">§ / Kategorie (alle)</option>';
+    (tbData.categories || []).slice().sort((a, b) => String(a.label || '').localeCompare(String(b.label || ''), 'de')).forEach(c => {
+        let opt = document.createElement('option');
+        opt.value = c.id;
+        opt.textContent = (c.group ? c.group + ' · ' : '') + (c.label || c.id);
+        kat.appendChild(opt);
+    });
+}
+
+function wechsleTbModus(modus) {
+    tbModus = modus === 'suche' ? 'suche' : 'kacheln';
+    let tabK = document.getElementById('tb-tab-kacheln');
+    let tabS = document.getElementById('tb-tab-suche');
+    let blockK = document.getElementById('tb-block-kacheln');
+    let blockS = document.getElementById('tb-block-suche');
+    if (tabK) tabK.classList.toggle('active', tbModus === 'kacheln');
+    if (tabS) tabS.classList.toggle('active', tbModus === 'suche');
+    if (blockK) blockK.classList.toggle('versteckt', tbModus !== 'kacheln');
+    if (blockS) blockS.classList.toggle('versteckt', tbModus !== 'suche');
+    if (!tbData) return;
+    if (tbModus === 'kacheln') renderTbKacheln();
+    else tbSucheJetzt();
+}
+
+function toggleTbNurAktiv() {
+    tbNurAktiv = !tbNurAktiv;
+    let btn = document.getElementById('toggle-tbAktiv');
+    if (btn) {
+        btn.classList.toggle('is-on', tbNurAktiv);
+        btn.setAttribute('aria-pressed', tbNurAktiv ? 'true' : 'false');
+        btn.textContent = tbNurAktiv ? 'On' : 'Off';
+    }
+    tbSucheJetzt();
+}
+
+function tbAktuellerKnoten() {
+    if (!tbData || !tbData.auswahlbaum) return { id: 'root', label: 'Übersicht', children: [] };
+    if (!tbStack.length) return tbData.auswahlbaum;
+    return tbStack[tbStack.length - 1];
+}
+
+function renderTbKacheln() {
+    if (!tbData) return;
+    let node = tbAktuellerKnoten();
+    renderTbBreadcrumb();
+    let tiles = document.getElementById('tb-tiles');
+    let liste = document.getElementById('tb-kachel-liste');
+    if (!tiles || !liste) return;
+    tiles.innerHTML = '';
+    liste.innerHTML = '';
+    liste.style.display = 'none';
+
+    if (tbStack.length) {
+        let back = document.createElement('button');
+        back.type = 'button';
+        back.className = 'tb-tile tb-tile--back';
+        back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
+        back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
+        tiles.appendChild(back);
+    }
+
+    let children = (node.children || []).filter(ch => {
+        if (!tbNurAktiv) return true;
+        if (typeof ch.count === 'number') return ch.count > 0;
+        return true;
+    });
+    if (children.length) {
+        children.forEach((child) => {
+            let btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tb-tile';
+            let count = (typeof child.count === 'number') ? child.count
+                : (child.tbnrs ? child.tbnrs.length : (child.tbnr ? 1 : (child.children ? child.children.length : 0)));
+            btn.innerHTML = '<span class="tb-tile-label"></span><span class="tb-tile-count"></span>';
+            btn.querySelector('.tb-tile-label').textContent = child.label || child.id || '—';
+            btn.querySelector('.tb-tile-count').textContent = (typeof count === 'number')
+                ? (count + (count === 1 ? ' Tatbestand' : ' Tatbestände'))
+                : '';
+            btn.onclick = () => tbKachelKlick(child);
+            tiles.appendChild(btn);
+        });
+        return;
+    }
+
+    let tbnrs = tbKnotenTbnrs(node);
+    if (tbnrs.length === 1) {
+        zeigeTbDetail(tbnrs[0]);
+        return;
+    }
+    if (tbnrs.length) {
+        renderTbTrefferliste(liste, tbnrs.map(id => tbByTbnr[id]).filter(Boolean), true);
+        return;
+    }
+    tiles.innerHTML += '<div class="tb-empty" style="grid-column:1/-1;">Keine Einträge auf dieser Ebene.</div>';
+}
+
+function tbKnotenTbnrs(node) {
+    if (!node) return [];
+    if (node.tbnr) return [String(node.tbnr)];
+    if (Array.isArray(node.tbnrs)) return node.tbnrs.map(String);
+    if (Array.isArray(node.children)) {
+        let out = [];
+        node.children.forEach(ch => { out = out.concat(tbKnotenTbnrs(ch)); });
+        return out;
+    }
+    return [];
+}
+
+function tbKachelKlick(child) {
+    if (!child) return;
+    if (child.children && child.children.length) {
+        tbStack.push(child);
+        tbSelectedTbnr = null;
+        renderTbDetail(null);
+        renderTbKacheln();
+        return;
+    }
+    let tbnrs = tbKnotenTbnrs(child);
+    if (tbnrs.length === 1) {
+        tbStack.push(child);
+        renderTbBreadcrumb();
+        let tiles = document.getElementById('tb-tiles');
+        let liste = document.getElementById('tb-kachel-liste');
+        if (tiles) {
+            tiles.innerHTML = '';
+            let back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'tb-tile tb-tile--back';
+            back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
+            back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
+            tiles.appendChild(back);
+        }
+        if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
+        zeigeTbDetail(tbnrs[0]);
+        return;
+    }
+    if (tbnrs.length) {
+        tbStack.push(child);
+        renderTbBreadcrumb();
+        let tiles = document.getElementById('tb-tiles');
+        let liste = document.getElementById('tb-kachel-liste');
+        if (tiles) {
+            tiles.innerHTML = '';
+            let back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'tb-tile tb-tile--back';
+            back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
+            back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
+            tiles.appendChild(back);
+        }
+        let items = tbnrs.map(id => tbByTbnr[id]).filter(tb => tb && (!tbNurAktiv || tb.aktiv));
+        renderTbTrefferliste(liste, items, true);
+        if (items.length === 1) zeigeTbDetail(items[0].tbnr || items[0].id);
+        return;
+    }
+}
+
+function renderTbBreadcrumb() {
+    let el = document.getElementById('tb-breadcrumb');
+    if (!el) return;
+    el.innerHTML = '';
+    let rootLabel = (tbData && tbData.auswahlbaum && tbData.auswahlbaum.label) ? tbData.auswahlbaum.label : 'Übersicht';
+    let parts = [{ label: rootLabel, idx: -1 }].concat(tbStack.map((n, i) => ({ label: n.label || n.id, idx: i })));
+    parts.forEach((p, i) => {
+        if (i > 0) {
+            let sep = document.createElement('span');
+            sep.className = 'tb-crumb-sep';
+            sep.textContent = '›';
+            el.appendChild(sep);
+        }
+        if (i === parts.length - 1) {
+            let cur = document.createElement('span');
+            cur.className = 'tb-crumb-current';
+            cur.textContent = p.label;
+            el.appendChild(cur);
+        } else {
+            let btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tb-crumb';
+            btn.textContent = p.label;
+            btn.onclick = () => {
+                tbStack = p.idx < 0 ? [] : tbStack.slice(0, p.idx + 1);
+                tbSelectedTbnr = null;
+                renderTbDetail(null);
+                renderTbKacheln();
+            };
+            el.appendChild(btn);
+        }
+    });
+}
+
+function renderTbTrefferliste(container, items, show) {
+    if (!container) return;
+    container.innerHTML = '';
+    if (!items || !items.length) {
+        container.style.display = 'none';
+        return;
+    }
+    container.style.display = show === false ? 'none' : '';
+    items.forEach(tb => {
+        let btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tb-result' + (tbSelectedTbnr === (tb.tbnr || tb.id) ? ' active' : '');
+        let tbnr = tb.tbnr || tb.id || '';
+        let metaParts = [];
+        if (tb.betragEuro != null) metaParts.push(tbFormatiereEuro(tb.betragEuro));
+        if (tb.punkte != null) metaParts.push(tb.punkte + (tb.punkte === 1 ? ' Punkt' : ' Punkte'));
+        if (tb.faerKlasse) metaParts.push('FAER ' + tb.faerKlasse);
+        if (!tb.aktiv) metaParts.push('inaktiv');
+        btn.innerHTML = '<span class="tb-result-top"><span class="tb-result-tbnr"></span><span class="tb-result-text"></span></span>' +
+            (metaParts.length ? '<span class="tb-result-meta"></span>' : '');
+        btn.querySelector('.tb-result-tbnr').textContent = tbnr;
+        btn.querySelector('.tb-result-text').textContent = tbKurzText(tb.text || '', 110);
+        let meta = btn.querySelector('.tb-result-meta');
+        if (meta) meta.textContent = metaParts.join(' · ');
+        btn.onclick = () => zeigeTbDetail(tbnr);
+        container.appendChild(btn);
+    });
+}
+
+function tbKurzText(s, max) {
+    s = String(s || '').replace(/\s+/g, ' ').trim();
+    if (s.length <= max) return s;
+    return s.slice(0, max - 1) + '…';
+}
+
+function tbFormatiereEuro(v) {
+    if (v == null || v === '') return '—';
+    let n = Number(v);
+    if (Number.isNaN(n)) return String(v);
+    return n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+}
+
+function tbFormatiereDatum(d) {
+    if (!d) return '—';
+    let m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return String(d);
+    return m[3] + '.' + m[2] + '.' + m[1];
+}
+
+function zeigeTbDetail(tbnr) {
+    tbSelectedTbnr = tbnr ? String(tbnr) : null;
+    let tb = tbSelectedTbnr ? tbByTbnr[tbSelectedTbnr] : null;
+    renderTbDetail(tb);
+    document.querySelectorAll('.tb-result').forEach(el => {
+        let nr = el.querySelector('.tb-result-tbnr');
+        el.classList.toggle('active', !!(nr && tbSelectedTbnr && nr.textContent === tbSelectedTbnr));
+    });
+}
+
+function renderTbDetail(tb) {
+    let el = document.getElementById('tb-detail');
+    if (!el) return;
+    if (!tb) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+    }
+    el.style.display = '';
+    let path = tb.pfadLabel || (Array.isArray(tb.pfad) ? tb.pfad.join(' › ') : '') || tb.kategorie || '';
+    let gueltig = '';
+    if (tb.gueltigVon || tb.gueltigBis) {
+        gueltig = tbFormatiereDatum(tb.gueltigVon) + ' – ' + tbFormatiereDatum(tb.gueltigBis);
+        if (tb.aktiv === false) gueltig += ' (inaktiv)';
+        else if (tb.aktiv) gueltig += ' (aktiv)';
+    } else {
+        gueltig = tb.aktiv ? 'aktiv' : (tb.aktiv === false ? 'inaktiv' : '—');
+    }
+    let faer = tb.faerKlasse ? String(tb.faerKlasse) : (tb.faerWert ? String(tb.faerWert) : '—');
+    let punkte = tb.punkte != null ? String(tb.punkte) : '—';
+    el.innerHTML =
+        '<div class="tb-detail-head">' +
+            '<div class="tb-detail-tbnr"></div>' +
+            (path ? '<div class="tb-detail-path"></div>' : '') +
+        '</div>' +
+        '<p class="tb-detail-text"></p>' +
+        '<div class="tb-detail-grid">' +
+            baueZustZeile('Rechtsgrundlage', '') +
+            baueZustZeile('Regelsatz', '') +
+            baueZustZeile('Punkte', '') +
+            baueZustZeile('FAER', '') +
+            baueZustZeile('Gültigkeit', '') +
+        '</div>';
+    el.querySelector('.tb-detail-tbnr').textContent = tb.tbnr || tb.id || '';
+    let pathEl = el.querySelector('.tb-detail-path');
+    if (pathEl) pathEl.textContent = path;
+    el.querySelector('.tb-detail-text').textContent = tb.text || '—';
+    let rows = el.querySelectorAll('.zust-row');
+    let werte = [
+        tb.rechtsgrundlage || '—',
+        tbFormatiereEuro(tb.betragEuro),
+        punkte,
+        faer,
+        gueltig
+    ];
+    rows.forEach((row, i) => {
+        let w = row.querySelector('.zust-wert');
+        if (w) w.textContent = werte[i];
+    });
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function tbSucheDebounced() {
+    if (tbSearchTimer) clearTimeout(tbSearchTimer);
+    tbSearchTimer = setTimeout(() => tbSucheJetzt(), 220);
+}
+
+function tbSucheJetzt() {
+    if (!tbData) return;
+    let q = (document.getElementById('tb-suche')?.value || '').trim().toLowerCase();
+    let tbnrQ = (document.getElementById('tb-filter-tbnr')?.value || '').trim().toLowerCase();
+    let vorschrift = document.getElementById('tb-filter-vorschrift')?.value || '';
+    let kategorie = document.getElementById('tb-filter-kategorie')?.value || '';
+    let punkteF = document.getElementById('tb-filter-punkte')?.value || '';
+    let betragF = document.getElementById('tb-filter-betrag')?.value || '';
+    let catById = {};
+    (tbData.categories || []).forEach(c => { catById[c.id] = c; });
+
+    let tokens = q.split(/\s+/).filter(Boolean);
+    let treffer = [];
+    for (let i = 0; i < (tbData.tatbestaende || []).length; i++) {
+        let tb = tbData.tatbestaende[i];
+        if (tbNurAktiv && !tb.aktiv) continue;
+        let id = String(tb.tbnr || tb.id || '');
+        if (tbnrQ && !id.toLowerCase().includes(tbnrQ)) continue;
+        if (kategorie && tb.kategorieId !== kategorie) continue;
+        if (vorschrift) {
+            let cat = catById[tb.kategorieId];
+            if (!cat || cat.group !== vorschrift) continue;
+        }
+        if (punkteF) {
+            let p = tb.punkte;
+            if (punkteF === '0' && !(p === 0)) continue;
+            if (punkteF === '1' && p !== 1) continue;
+            if (punkteF === '2' && p !== 2) continue;
+            if (punkteF === '3' && !(typeof p === 'number' && p >= 3)) continue;
+        }
+        if (betragF) {
+            let b = tb.betragEuro;
+            if (betragF === 'null') { if (b != null) continue; }
+            else if (b == null) continue;
+            else if (betragF === '0-55' && !(b <= 55)) continue;
+            else if (betragF === '55-100' && !(b > 55 && b <= 100)) continue;
+            else if (betragF === '100-200' && !(b > 100 && b <= 200)) continue;
+            else if (betragF === '200+' && !(b > 200)) continue;
+        }
+        if (tokens.length) {
+            let blob = (tb.suche || '') + ' ' + (tb.text || '') + ' ' + id + ' ' +
+                (Array.isArray(tb.schlagworte) ? tb.schlagworte.join(' ') : '') + ' ' +
+                (tb.pfadLabel || '') + ' ' + (Array.isArray(tb.pfad) ? tb.pfad.join(' ') : '');
+            blob = blob.toLowerCase();
+            let ok = tokens.every(t => blob.includes(t));
+            if (!ok) continue;
+        }
+        treffer.push(tb);
+        if (treffer.length >= 80) break;
+    }
+
+    let meta = document.getElementById('tb-suche-meta');
+    let liste = document.getElementById('tb-suche-liste');
+    let leer = document.getElementById('tb-suche-leer');
+    let hatFilter = !!(q || tbnrQ || vorschrift || kategorie || punkteF || betragF);
+    if (!hatFilter) {
+        if (meta) { meta.style.display = ''; meta.textContent = 'Filter oder Suchbegriff eingeben – standardmäßig nur aktive Tatbestände.'; }
+        if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
+        if (leer) leer.style.display = 'none';
+        return;
+    }
+    if (meta) {
+        meta.style.display = '';
+        meta.textContent = treffer.length >= 80
+            ? 'Mehr als 80 Treffer – bitte Suche eingrenzen (zeige 80).'
+            : (treffer.length + (treffer.length === 1 ? ' Treffer' : ' Treffer'));
+    }
+    if (!treffer.length) {
+        if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
+        if (leer) leer.style.display = '';
+        return;
+    }
+    if (leer) leer.style.display = 'none';
+    renderTbTrefferliste(liste, treffer, true);
 }
 
 const NRW_REGIERUNGSBEZIRKE = {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'autobahn-tool-v76';
+const CACHE_NAME = 'autobahn-tool-v78';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
