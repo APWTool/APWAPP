@@ -175,38 +175,102 @@ def blob(t: dict) -> str:
     return " ".join(parts).lower()
 
 
-def classify_fahrzeug(t: dict) -> str:
-    """Primary vehicle facet: alle | pkw | lkw | fahrrad | fussgaenger."""
+# Streifenbuddy Frage-1 Fahrzeug-/Bezugskacheln (order = tile order).
+FAHRZEUG_ORDER = [
+    ("pkw", "Pkw"),
+    ("lkw", "Lkw"),
+    ("bus", "Bus"),
+    ("fahrrad", "Fahrrad"),
+    ("e-scooter", "E-Scooter"),
+    ("motorrad", "Motorrad, Roller & Mofa"),
+    ("fussgaenger", "Fußgänger"),
+    ("reiter", "Reiter / Tierführer"),
+    ("inline", "Inline-Skates / Rollschuhe"),
+    ("unterricht", "Verkehrsbeeinträchtigung & Unterricht"),
+]
+FAHRZEUG_LABEL = {k: v for k, v in FAHRZEUG_ORDER}
+FAHRZEUG_KFZ = ["pkw", "lkw", "bus", "motorrad"]
+FAHRZEUG_STRASSE = ["pkw", "lkw", "bus", "motorrad", "fahrrad", "e-scooter"]
+
+
+def classify_fahrzeug(t: dict) -> tuple[str, list[str]]:
+    """Return (primaryTag, appliesToIds) for Streifenbuddy Frage-1 tiles.
+
+    Specific offender texts get narrow tags; general rules apply to the matching
+    vehicle set (Kfz-only vs. Straße inkl. Rad/E-Scooter).
+    """
     pfad = t.get("pfad") or []
     pfad_l = [p.lower() for p in pfad]
     text = ((t.get("text") or "") + " " + (t.get("textDruck") or "")).lower()
     bkat = str(t.get("bkat") or "")
+    kid = str(t.get("kategorieId") or "")
 
-    if any("pkw" in p or "motorrad" in p for p in pfad_l):
-        return "pkw"
-    if any(p == "lkw/bus" or p.startswith("lkw/") for p in pfad_l):
-        return "lkw"
-    if any("führten kraftomnibus" in p or "halter kraftomnibus" in p for p in pfad_l):
-        return "lkw"
+    def result(primary: str, ids: list[str]) -> tuple[str, list[str]]:
+        # stable unique order following FAHRZEUG_ORDER
+        order = {k: i for i, (k, _) in enumerate(FAHRZEUG_ORDER)}
+        uniq = sorted(set(ids), key=lambda x: order.get(x, 99))
+        return primary, uniq
+
+    # --- narrow / special participants ---
+    if re.search(r"inline-?skates|rollschuh", text):
+        return result("inline", ["inline"])
+
+    if kid in ("stvo-33", "stvo-48"):
+        return result("unterricht", ["unterricht"])
+
+    if kid == "stvo-28" or re.search(
+        r"als verantwortlicher tiere|führten ein tier|tierführer|\breiter\b|"
+        r"führer von tieren|mit .*pferd",
+        text,
+    ):
+        return result("reiter", ["reiter"])
+
+    if re.search(r"\bals fu[sß]gänger\b", text) or (
+        kid == "stvo-25"
+        and re.search(r"\bfu[sß]gänger\b", text)
+        and not re.search(r"führer eines|kraftfahrzeug|fahrrad|radfahrer|pkw|lkw|motorrad", text)
+    ):
+        return result("fussgaenger", ["fussgaenger"])
+
+    # E-Scooter / Elektrokleinstfahrzeuge / MobHV
+    if kid.startswith(("ekfv", "mobhv")) or re.search(
+        r"elektrokleinstfahrzeug|e-?scooter|elektronische mobilitätshilfe|\bekf\b",
+        text,
+    ):
+        return result("e-scooter", ["e-scooter"])
+
+    # Path vehicle facets (speed tables etc.)
+    if any("pkw" in p and "motorrad" in p for p in pfad_l) or any(
+        "pkw/motorrad" in p for p in pfad_l
+    ):
+        return result("pkw", ["pkw", "motorrad"])
+    if any(re.search(r"\bpkw\b", p) for p in pfad_l) and not any("lkw" in p for p in pfad_l):
+        return result("pkw", ["pkw"])
+    if any("motorrad" in p and "pkw" not in p for p in pfad_l):
+        return result("motorrad", ["motorrad"])
+    if any(p == "lkw/bus" or "lkw/bus" in p or p.startswith("lkw/") for p in pfad_l):
+        return result("lkw", ["lkw", "bus"])
+    if any("kraftomnibus" in p or re.search(r"\bbus\b", p) for p in pfad_l):
+        if any("lkw" in p or "lastkraft" in p for p in pfad_l):
+            return result("lkw", ["lkw", "bus"])
+        return result("bus", ["bus"])
     if any(
         "fahrrad" in p
         or p in ("rad/ekf", "rad/fußverkehr", "rad/fussverkehr")
         or "radfahrer" in p
         for p in pfad_l
     ):
-        return "fahrrad"
+        if "ekf" in " ".join(pfad_l) or "e-scooter" in " ".join(pfad_l):
+            return result("fahrrad", ["fahrrad", "e-scooter"])
+        return result("fahrrad", ["fahrrad"])
 
+    # BKat speed bands: 11.1 / 9.1 Pkw·Motorrad, 11.2 / 9.2 Lkw·Bus
     if re.match(r"^(11\.1|9\.1)\b", bkat):
-        return "pkw"
+        return result("pkw", ["pkw", "motorrad"])
     if re.match(r"^(11\.2|9\.2)\b", bkat):
-        return "lkw"
+        return result("lkw", ["lkw", "bus"])
 
-    if re.search(r"\bals fu[sß]gänger\b", text) or (
-        re.search(r"\bfu[sß]gänger\b", text)
-        and not re.search(r"führer|kraftfahrzeug|fahrrad|radfahrer|pkw|lkw|motorrad", text)
-    ):
-        return "fussgaenger"
-
+    # Fahrrad / nichtmotorisiert as offender
     if re.search(
         r"als führer eines nichtmotorisierten|"
         r"nichtmotorisierten fahrzeugs|"
@@ -215,29 +279,59 @@ def classify_fahrzeug(t: dict) -> str:
         r"\b(führten|benutzten)\b.*\bfahrrad\b",
         text,
     ):
-        return "fahrrad"
+        return result("fahrrad", ["fahrrad"])
 
-    if re.search(
-        r"als führer eines (lkw|lastkraftwagens|kraftomnibus|busses)|"
-        r"\bmit einem (lkw|lastkraftwagen|kraftomnibus|bus)\b|"
-        r"\b(lkw|lastkraftwagen|lastzug|sattelzug)\b|"
-        r"führten (einen )?kraftomnibus|"
-        r"gefährliche[rn]? güter|"
-        r"gefahrgut|"
-        r"zulässigen gesamtmasse von mehr als 3[,.]5",
+    # Bus-only (Kraftomnibus without Lkw alternative in placeholders)
+    bus_hit = bool(
+        re.search(
+            r"kraftomnibus|omnibus des linienverkehrs|schulbusses|"
+            r"als führer eines (busses|omnibus)",
+            text,
+        )
+    )
+    lkw_hit = bool(
+        re.search(
+            r"\b(lkw|lastkraftwagen|lastzug|sattelzug)\b|"
+            r"gefährliche[rn]? güter|gefahrgut|"
+            r"zulässigen gesamtmasse von mehr als 3[,.]5",
+            text,
+        )
+    )
+    if bus_hit and lkw_hit:
+        return result("lkw", ["lkw", "bus"])
+    if bus_hit and not lkw_hit:
+        return result("bus", ["bus"])
+    if lkw_hit or re.search(
+        r"als führer eines (lkw|lastkraftwagens)|"
+        r"\bmit einem (lkw|lastkraftwagen)\b|"
+        r"führten (einen )?kraftomnibus",
         text,
     ):
-        return "lkw"
+        return result("lkw", ["lkw"])
 
-    if re.search(
-        r"\b(pkw|personenkraftwagen)\b|"
-        r"\b(motorrad|kraftrad|kraftroller)\b|"
-        r"pkw/?motorrad",
-        text,
+    # Motorrad / Roller / Mofa (without shared Pkw band already handled)
+    if re.search(r"\b(motorrad|kraftrad|kraftroller|mofa)\b", text) and not re.search(
+        r"\b(pkw|personenkraftwagen)\b", text
     ):
-        return "pkw"
+        return result("motorrad", ["motorrad"])
 
-    return "alle"
+    if re.search(r"\b(pkw|personenkraftwagen)\b|pkw/?motorrad", text):
+        if "motorrad" in text or "pkw/motorrad" in text:
+            return result("pkw", ["pkw", "motorrad"])
+        return result("pkw", ["pkw"])
+
+    # --- general rules: which tiles they appear under ---
+    if kid.startswith(("stvzo", "fzv")):
+        return result("allgemein", list(FAHRZEUG_KFZ))
+    if kid.startswith("fev"):
+        # Mofa / beschränkte Kfz → Motorrad tile; otherwise Kfz
+        if re.search(r"\bmofa\b|beschränkte", text):
+            return result("motorrad", ["motorrad"])
+        return result("allgemein", list(FAHRZEUG_KFZ))
+    if kid.startswith("stvg"):
+        return result("allgemein", list(FAHRZEUG_KFZ))
+    # StVO and remaining: typically all street users except Fuß/Reiter/Inline/Unterricht
+    return result("allgemein", list(FAHRZEUG_STRASSE))
 
 
 # --- Path enrichment rules (append subclasses; do not drop existing prefix) ---
@@ -567,12 +661,13 @@ def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
     return pfad, ids
 
 
-def rebuild_suche(t: dict, pfad: list[str], ids: list[str], fahrzeug: str) -> str:
+def rebuild_suche(t: dict, pfad: list[str], ids: list[str], fahrzeug: str, fahrzeug_ids: list[str]) -> str:
     base = t.get("suche") or ""
     if "|pfad|" in base:
         base = base.split("|pfad|", 1)[0].rstrip()
     path_terms = " ".join(pfad + ids).lower()
-    return f"{base} |pfad| {path_terms} fahrzeug:{fahrzeug} {fahrzeug}".strip()
+    fz_terms = " ".join(fahrzeug_ids)
+    return f"{base} |pfad| {path_terms} fahrzeug:{fahrzeug} {fz_terms}".strip()
 
 
 def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
@@ -643,7 +738,7 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
     return root
 
 
-def lean_record(t: dict, pfad: list[str], ids: list[str], fahrzeug: str) -> dict:
+def lean_record(t: dict, pfad: list[str], ids: list[str], fahrzeug: str, fahrzeug_ids: list[str]) -> dict:
     return {
         "tbnr": t.get("tbnr") or t.get("id"),
         "text": t.get("text"),
@@ -656,8 +751,9 @@ def lean_record(t: dict, pfad: list[str], ids: list[str], fahrzeug: str) -> dict
         "pfadIds": ids,
         "pfadLabel": " › ".join(pfad),
         "fahrzeug": fahrzeug,
+        "fahrzeugIds": fahrzeug_ids,
         "schlagworte": t.get("schlagworte") or [],
-        "suche": rebuild_suche(t, pfad, ids, fahrzeug),
+        "suche": rebuild_suche(t, pfad, ids, fahrzeug, fahrzeug_ids),
         "kategorieId": t.get("kategorieId"),
         "kategorie": t.get("kategorie"),
         "gueltigVon": t.get("gueltigVon"),
@@ -690,18 +786,22 @@ def main() -> None:
             print(f"  {k}: {v}")
 
     out_tbs = []
-    fahrzeug_counts = defaultdict(int)
+    fahrzeug_primary = defaultdict(int)
+    fahrzeug_tile = defaultdict(int)
     verstoss_counts = defaultdict(int)
     for t in full["tatbestaende"]:
         pfad, ids = apply_enrichment(t)
         if len(pfad) != len(ids):
             ids = [slugify(p) for p in pfad]
-        fahrzeug = classify_fahrzeug({**t, "pfad": pfad, "pfadIds": ids})
+        # Classify from original catalog text/path (before Verstoß remap labels confuse vehicle words)
+        fahrzeug, fahrzeug_ids = classify_fahrzeug(t)
         if t.get("aktiv"):
-            fahrzeug_counts[fahrzeug] += 1
+            fahrzeug_primary[fahrzeug] += 1
+            for fid in fahrzeug_ids:
+                fahrzeug_tile[fid] += 1
             if ids:
                 verstoss_counts[ids[0]] += 1
-        out_tbs.append(lean_record(t, pfad, ids, fahrzeug))
+        out_tbs.append(lean_record(t, pfad, ids, fahrzeug, fahrzeug_ids))
 
     baum = build_auswahlbaum(out_tbs)
 
@@ -720,9 +820,12 @@ def main() -> None:
     ]
     print(f"Polizeizeichen-ish aktiv: {len(pol)}")
     for t in sorted(pol, key=lambda x: x["tbnr"])[:20]:
-        print(f"  {t['tbnr']}  {t['pfadLabel']}  [{t['fahrzeug']}]")
+        print(f"  {t['tbnr']}  {t['pfadLabel']}  [{t['fahrzeug']}|{','.join(t.get('fahrzeugIds') or [])}]")
 
-    print("Fahrzeug (aktiv):", dict(fahrzeug_counts))
+    print("Fahrzeug primary (aktiv):", dict(fahrzeug_primary))
+    print("Fahrzeug tile coverage (aktiv):")
+    for kid, label in FAHRZEUG_ORDER:
+        print(f"  {label}: {fahrzeug_tile.get(kid, 0)}")
 
     def walk_check(node, prefix):
         kids = node.get("children") or []
@@ -749,15 +852,16 @@ def main() -> None:
         "meta": {
             **(full.get("meta") or {}),
             "leanGeneratedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "fahrzeugFacets": ["alle", "pkw", "lkw", "fahrrad", "fussgaenger"],
-            "pathEnrichment": "verkehrsunfall+verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
+            "fahrzeugFacets": [k for k, _ in FAHRZEUG_ORDER],
+            "fahrzeugKategorien": [{"id": k, "label": v} for k, v in FAHRZEUG_ORDER],
+            "pathEnrichment": "fahrzeug-v2+verkehrsunfall+verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
             "verstossKategorien": [{"id": k, "label": v} for k, v in VERSTOSS_ORDER],
             "activeCount": sum(1 for t in out_tbs if t.get("aktiv")),
             "recordCount": len(out_tbs),
         },
         "categories": full.get("categories") or [],
         "auswahlbaum": baum,
-        "auswahlbaumQuelle": "verstoss-kategorien-v4-verkehrsunfall",
+        "auswahlbaumQuelle": "streifenbuddy-fahrzeug-verstoss-v5",
         "tatbestaende": out_tbs,
     }
 

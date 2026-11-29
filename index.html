@@ -895,40 +895,43 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
 }
 @keyframes tb-spin { to { transform: rotate(360deg); } }
 .tb-breadcrumb {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px;
-    margin: 0 0 12px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.35;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 0 0 10px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.35;
 }
 .tb-crumb {
-    width: auto !important; display: inline-flex; align-items: center;
-    background: transparent !important; color: var(--accent) !important; border: none !important;
-    padding: 4px 6px !important; margin: 0 !important; min-height: 0 !important;
-    font-size: inherit !important; font-weight: 600; cursor: pointer; border-radius: 8px;
+    width: auto !important; display: inline-flex; align-items: center; gap: 4px;
+    background: var(--bg-fill) !important; color: var(--text-main) !important;
+    border: 1px solid var(--hairline) !important;
+    padding: 5px 10px !important; margin: 0 !important; min-height: 0 !important;
+    font-size: 0.78rem !important; font-weight: 650; cursor: pointer; border-radius: 999px;
     box-shadow: none !important; transform: none !important;
 }
-.tb-crumb:hover { background: var(--accent-soft) !important; filter: none; }
+.tb-crumb:hover { background: var(--accent-soft) !important; border-color: var(--accent) !important; filter: none; }
 .tb-crumb:active { transform: none !important; background: var(--accent-soft) !important; }
-.tb-crumb-sep { color: var(--text-tertiary); user-select: none; padding: 0 2px; }
-.tb-crumb-current { color: var(--text-main); font-weight: 650; padding: 4px 6px; }
+.tb-crumb-current {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--accent-soft); color: var(--text-main); font-weight: 650;
+    padding: 5px 10px; border-radius: 999px; border: 1px solid transparent;
+}
 .tb-tiles {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
 }
 .tb-tile {
-    display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
-    gap: 4px; width: 100%; min-height: 72px; padding: 14px 12px !important; margin: 0 !important;
-    text-align: left; background: var(--bg-fill) !important; color: var(--text-main) !important;
-    border: none !important; border-radius: 14px; cursor: pointer; font-weight: 650;
+    display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+    gap: 10px; width: 100%; min-height: 64px; padding: 12px !important; margin: 0 !important;
+    text-align: left; background: var(--bg-card) !important; color: var(--text-main) !important;
+    border: 1px solid var(--hairline) !important; border-radius: 14px; cursor: pointer; font-weight: 650;
     font-size: 0.88rem; line-height: 1.3; box-shadow: none !important;
-    transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+    transition: background 0.2s var(--ease), transform 0.15s var(--ease), border-color 0.15s var(--ease);
 }
-.tb-tile:hover { background: rgba(255,255,255,0.55) !important; filter: none; }
+.tb-tile:hover { background: var(--bg-fill) !important; border-color: var(--accent) !important; filter: none; }
 [data-theme="dark"] .tb-tile:hover { background: rgba(255,255,255,0.08) !important; }
-.tb-tile:active { transform: scale(0.97); background: var(--bg-fill) !important; }
-.tb-tile--back {
-    grid-column: 1 / -1; min-height: 48px; flex-direction: row; align-items: center;
-    gap: 8px; background: transparent !important; border: 1px dashed var(--input-border-strong) !important;
-    color: var(--text-secondary) !important; font-weight: 600;
+.tb-tile:active { transform: scale(0.97); }
+.tb-tile-icon {
+    flex: 0 0 auto; width: 28px; height: 28px; display: inline-flex; align-items: center;
+    justify-content: center; font-size: 1.15rem; line-height: 1;
 }
-.tb-tile--back:hover { border-color: var(--accent) !important; color: var(--accent) !important; background: transparent !important; }
+.tb-tile-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tb-tile-count {
     font-size: 0.72rem; font-weight: 600; color: var(--text-secondary);
     letter-spacing: 0.02em;
@@ -947,37 +950,46 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
     font-size: 0.75rem; font-weight: 650; color: var(--text-secondary);
     letter-spacing: 0.02em; text-transform: uppercase;
 }
-.tb-fahrzeug-seg { margin: 0; }
+.tb-fahrzeug-seg { margin: 0; flex-wrap: wrap; }
+.tb-frage-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 0 0 8px;
+}
+.tb-frage-nr {
+    font-size: 0.72rem; font-weight: 750; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--accent);
+}
 .tb-kachel-frage {
-    margin: 0 0 10px; font-size: 1.05rem; font-weight: 700; color: var(--text-main);
+    margin: 0 0 12px; font-size: 1.12rem; font-weight: 750; color: var(--text-main);
     line-height: 1.3; letter-spacing: -0.01em;
 }
 .tb-kachel-meta {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 8px; margin: 0 0 10px; padding: 8px 10px;
-    background: var(--bg-fill); border-radius: 12px;
-    font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;
+    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+    gap: 4px; margin: 0; padding: 5px 10px;
+    background: var(--accent-soft); border-radius: 999px;
+    font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;
 }
-.tb-kachel-meta strong { color: var(--text-main); font-weight: 700; }
-.tb-meta-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.tb-meta-btn {
-    width: auto !important; min-height: 34px !important; margin: 0 !important;
-    padding: 6px 10px !important; font-size: 0.78rem !important; font-weight: 650;
-    border-radius: 10px !important; background: var(--bg-card) !important;
-    color: var(--accent) !important; border: 1px solid var(--hairline) !important;
-    box-shadow: none !important;
+.tb-kachel-meta strong { color: var(--text-main); font-weight: 750; }
+.tb-meta-actions { display: none; }
+.tb-path-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px;
 }
-.tb-meta-btn.active {
-    background: var(--accent-soft) !important; border-color: var(--accent) !important;
+.tb-path-btn {
+    width: auto !important; min-height: 40px !important; margin: 0 !important;
+    padding: 8px 14px !important; font-size: 0.85rem !important; font-weight: 650;
+    border-radius: 12px !important; box-shadow: none !important;
 }
-.tb-reset-btn {
-    width: auto !important; min-height: 34px !important; margin: 0 0 10px !important;
-    padding: 6px 10px !important; font-size: 0.78rem !important; font-weight: 650;
-    border-radius: 10px !important; background: transparent !important;
-    color: var(--text-secondary) !important; border: 1px dashed var(--input-border-strong) !important;
-    box-shadow: none !important;
+.tb-path-btn--back {
+    background: var(--bg-card) !important; color: var(--text-main) !important;
+    border: 1px solid var(--hairline) !important;
 }
-.tb-reset-btn:hover { color: var(--accent) !important; border-color: var(--accent) !important; }
+.tb-path-btn--reset {
+    background: var(--text-main) !important; color: var(--bg-card) !important;
+    border: 1px solid var(--text-main) !important;
+}
+[data-theme="dark"] .tb-path-btn--reset {
+    background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important;
+}
 .tb-results--tall { max-height: min(70vh, 640px); }
 .tb-filters {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px;
@@ -1360,13 +1372,10 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
         <button type="button" id="tb-tab-kacheln" class="active" onclick="wechsleTbModus('kacheln')">Kacheln</button>
         <button type="button" id="tb-tab-suche" onclick="wechsleTbModus('suche')">Suche</button>
     </div>
-    <div id="tb-fahrzeug-filter" class="tb-fahrzeug-filter" role="group" aria-label="Fahrzeugfilter">
+    <div id="tb-fahrzeug-filter" class="tb-fahrzeug-filter" role="group" aria-label="Fahrzeugfilter" style="display:none;">
         <span class="tb-fahrzeug-label">Fahrzeug</span>
-        <div class="fahndung-seg tb-fahrzeug-seg">
+        <div class="fahndung-seg tb-fahrzeug-seg" id="tb-fahrzeug-seg">
             <button type="button" class="active" data-fz="alle" onclick="setzeTbFahrzeug('alle')">Alle</button>
-            <button type="button" data-fz="pkw" onclick="setzeTbFahrzeug('pkw')">PKW</button>
-            <button type="button" data-fz="lkw" onclick="setzeTbFahrzeug('lkw')">LKW</button>
-            <button type="button" data-fz="fahrrad" onclick="setzeTbFahrzeug('fahrrad')">Fahrrad</button>
         </div>
     </div>
     <div id="tb-loading" class="tb-loading" style="display:none;">
@@ -1377,11 +1386,17 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
     <div id="tb-content" style="display:none;">
         <div id="tb-block-kacheln" class="fahndung-block">
             <div id="tb-breadcrumb" class="tb-breadcrumb"></div>
+            <div class="tb-frage-row">
+                <div id="tb-frage-nr" class="tb-frage-nr" style="display:none;"></div>
+                <div id="tb-kachel-meta" class="tb-kachel-meta" style="display:none;"></div>
+            </div>
             <div id="tb-kachel-frage" class="tb-kachel-frage" style="display:none;"></div>
-            <div id="tb-kachel-meta" class="tb-kachel-meta" style="display:none;"></div>
-            <button type="button" id="tb-reset" class="tb-reset-btn" style="display:none;" onclick="tbKachelNeuBeginnen()">Neu beginnen</button>
             <div id="tb-tiles" class="tb-tiles"></div>
             <div id="tb-kachel-liste" class="tb-results tb-results--tall" style="display:none;"></div>
+            <div id="tb-path-actions" class="tb-path-actions" style="display:none;">
+                <button type="button" id="tb-back" class="tb-path-btn tb-path-btn--back" onclick="tbKachelZurueck()">← Zurück</button>
+                <button type="button" id="tb-reset" class="tb-path-btn tb-path-btn--reset" onclick="tbKachelNeuBeginnen()">Neu beginnen</button>
+            </div>
         </div>
         <div id="tb-block-suche" class="fahndung-block versteckt">
             <input id="tb-suche" type="search" placeholder="Freitext, TBNR oder Schlagwort …" autocomplete="off" oninput="tbSucheDebounced()">
@@ -1760,16 +1775,74 @@ function openZustaendigkeitenSeite() {
 /* === Tatbestandssuche === */
 const TB_DATA_URL = 'data/tatbestaende.json';
 const TB_LIST_FEW = 12;
+const TB_FAHRZEUG_DEFAULT = [
+    { id: 'pkw', label: 'Pkw', icon: '🚗' },
+    { id: 'lkw', label: 'Lkw', icon: '🚚' },
+    { id: 'bus', label: 'Bus', icon: '🚌' },
+    { id: 'fahrrad', label: 'Fahrrad', icon: '🚲' },
+    { id: 'e-scooter', label: 'E-Scooter', icon: '🛴' },
+    { id: 'motorrad', label: 'Motorrad, Roller & Mofa', icon: '🏍️' },
+    { id: 'fussgaenger', label: 'Fußgänger', icon: '🚶' },
+    { id: 'reiter', label: 'Reiter / Tierführer', icon: '🐴' },
+    { id: 'inline', label: 'Inline-Skates / Rollschuhe', icon: '⛸️' },
+    { id: 'unterricht', label: 'Verkehrsbeeinträchtigung & Unterricht', icon: '📋' }
+];
+const TB_VERSTOSS_ICONS = {
+    'verkehrsunfall': '💥',
+    'geschwindigkeit': '⏱️',
+    'abstand-ueberholen': '↔️',
+    'vorfahrt-abbiegen': '↪️',
+    'fahrbahn-fahrweise': '🛣️',
+    'zeichen-weisungen': '🚦',
+    'halten-parken': '🅿️',
+    'autobahn-bahnuebergang': '🛤️',
+    'elektronische-geraete': '📱',
+    'alkohol-drogen': '🍷',
+    'personen-haltestellen': '🚏',
+    'ladung-sicherung': '📦',
+    'fahrzeug-technik': '⚙️',
+    'zulassung-fahrerlaubnis': '🪪',
+    'unfall-hindernisse': '⚠️'
+};
 let tbData = null;
 let tbByTbnr = {};
 let tbLoadPromise = null;
 let tbModus = 'kacheln';
 let tbStack = [];
 let tbNurAktiv = true;
-let tbFahrzeug = 'alle'; // alle | pkw | lkw | fahrrad
-let tbListeAlle = false; // flatten: list every TB under current path prefix
+let tbFahrzeug = null; // null = Frage 1 noch offen; sonst Fahrzeug-ID
+let tbListeAlle = false;
 let tbSearchTimer = null;
 let tbSelectedTbnr = null;
+
+function tbFahrzeugKategorien() {
+    let meta = (tbData && tbData.meta && tbData.meta.fahrzeugKategorien) || [];
+    if (meta.length) {
+        let byId = {};
+        TB_FAHRZEUG_DEFAULT.forEach(f => { byId[f.id] = f; });
+        return meta.map(m => ({
+            id: m.id,
+            label: m.label || (byId[m.id] && byId[m.id].label) || m.id,
+            icon: (byId[m.id] && byId[m.id].icon) || '•'
+        }));
+    }
+    return TB_FAHRZEUG_DEFAULT.slice();
+}
+
+function tbFahrzeugLabel(id) {
+    let hit = tbFahrzeugKategorien().find(f => f.id === id);
+    return hit ? hit.label : (id || '');
+}
+
+function tbFahrzeugIcon(id) {
+    let hit = tbFahrzeugKategorien().find(f => f.id === id);
+    return hit ? hit.icon : '';
+}
+
+function tbTileIcon(id) {
+    if (TB_VERSTOSS_ICONS[id]) return TB_VERSTOSS_ICONS[id];
+    return tbFahrzeugIcon(id) || '';
+}
 
 function openTatbestandssuche() {
     showPage('page-tatbestand');
@@ -1809,6 +1882,7 @@ function ladeTatbestaende() {
                 tbData.auswahlbaumQuelle = tbData.auswahlbaumQuelle || 'pfad-enriched';
             }
             fuelleTbFilterOptionen();
+            fuelleTbFahrzeugFilter();
             if (loading) loading.style.display = 'none';
             if (content) content.style.display = '';
             return tbData;
@@ -1876,6 +1950,28 @@ function baueTbFallbackBaum() {
     return { id: 'root', label: 'Tatbestände', count: null, children: children };
 }
 
+function fuelleTbFahrzeugFilter() {
+    let seg = document.getElementById('tb-fahrzeug-seg');
+    if (!seg) return;
+    seg.innerHTML = '';
+    let alle = document.createElement('button');
+    alle.type = 'button';
+    alle.setAttribute('data-fz', 'alle');
+    alle.className = (!tbFahrzeug || tbFahrzeug === 'alle') ? 'active' : '';
+    alle.textContent = 'Alle';
+    alle.onclick = () => setzeTbFahrzeug('alle');
+    seg.appendChild(alle);
+    tbFahrzeugKategorien().forEach(f => {
+        let btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-fz', f.id);
+        btn.className = tbFahrzeug === f.id ? 'active' : '';
+        btn.textContent = f.label;
+        btn.onclick = () => setzeTbFahrzeug(f.id);
+        seg.appendChild(btn);
+    });
+}
+
 function fuelleTbFilterOptionen() {
     let vors = document.getElementById('tb-filter-vorschrift');
     let kat = document.getElementById('tb-filter-kategorie');
@@ -1907,10 +2003,13 @@ function wechsleTbModus(modus) {
     let tabS = document.getElementById('tb-tab-suche');
     let blockK = document.getElementById('tb-block-kacheln');
     let blockS = document.getElementById('tb-block-suche');
+    let fzFilter = document.getElementById('tb-fahrzeug-filter');
     if (tabK) tabK.classList.toggle('active', tbModus === 'kacheln');
     if (tabS) tabS.classList.toggle('active', tbModus === 'suche');
     if (blockK) blockK.classList.toggle('versteckt', tbModus !== 'kacheln');
     if (blockS) blockS.classList.toggle('versteckt', tbModus !== 'suche');
+    // Sticky Fahrzeugfilter nur in Suche; Kacheln nutzen Frage-1-Pfad
+    if (fzFilter) fzFilter.style.display = tbModus === 'suche' ? '' : 'none';
     if (!tbData) return;
     if (tbModus === 'kacheln') renderTbKacheln();
     else tbSucheJetzt();
@@ -1929,22 +2028,30 @@ function toggleTbNurAktiv() {
 }
 
 function setzeTbFahrzeug(fz) {
-    let allowed = { alle: 1, pkw: 1, lkw: 1, fahrrad: 1 };
-    tbFahrzeug = allowed[fz] ? fz : 'alle';
+    let known = { alle: 1 };
+    tbFahrzeugKategorien().forEach(f => { known[f.id] = 1; });
+    if (fz === 'alle' || !fz) tbFahrzeug = null;
+    else tbFahrzeug = known[fz] ? fz : null;
     document.querySelectorAll('#tb-fahrzeug-filter [data-fz]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-fz') === tbFahrzeug);
+        let id = btn.getAttribute('data-fz');
+        let active = (id === 'alle' && !tbFahrzeug) || (tbFahrzeug && id === tbFahrzeug);
+        btn.classList.toggle('active', !!active);
     });
-    if (tbModus === 'kacheln') renderTbKacheln();
-    else tbSucheJetzt();
+    if (tbModus === 'kacheln') {
+        tbStack = [];
+        tbListeAlle = false;
+        renderTbKacheln();
+    } else tbSucheJetzt();
 }
 
-/** Fahrzeugfilter: „alle“-TBs bleiben unter jedem Filter sichtbar; fahrzeugspezifische nur passend. */
+/** TB passt zum gewählten Fahrzeug (fahrzeugIds) bzw. Suche ohne Auswahl. */
 function tbPasstFahrzeug(tb) {
     if (!tb) return false;
-    if (tbFahrzeug === 'alle') return true;
-    let fz = tb.fahrzeug || 'alle';
-    if (fz === 'alle') return true;
-    if (fz === 'fussgaenger') return false;
+    if (!tbFahrzeug || tbFahrzeug === 'alle') return true;
+    let ids = tb.fahrzeugIds;
+    if (Array.isArray(ids) && ids.length) return ids.indexOf(tbFahrzeug) >= 0;
+    let fz = tb.fahrzeug || 'allgemein';
+    if (fz === 'alle' || fz === 'allgemein') return true;
     return fz === tbFahrzeug;
 }
 
@@ -1954,7 +2061,6 @@ function tbPasstAktivFahrzeug(tb) {
     return tbPasstFahrzeug(tb);
 }
 
-/** Baumknoten für aktuellen Pfad (nur Labels/Reihenfolge); Quelle der Wahrheit ist pfadIds. */
 function tbBaumAnPfad(prefix) {
     if (!tbData || !tbData.auswahlbaum) return null;
     let node = tbData.auswahlbaum;
@@ -1987,12 +2093,6 @@ function tbMatchingFuerPrefix(prefix) {
     return matching;
 }
 
-/**
- * Nächste Kachelebene aus echten pfadIds (+ Fahrzeugfilter):
- * - next: Unterkategorien mit Count = passende TBs
- * - leaves: Tatbestände, deren Pfad genau hier endet
- * - all: alle TBs unter dem Prefix (für Vollständige Liste)
- */
 function tbPfadEbene(prefix) {
     let matching = tbMatchingFuerPrefix(prefix);
     let nextMap = new Map();
@@ -2039,8 +2139,30 @@ function tbPfadEbene(prefix) {
     return { next: next, leaves: leaves, all: matching, total: matching.length, covered: covered };
 }
 
+function tbCountForFahrzeug(fzId) {
+    let list = (tbData && tbData.tatbestaende) || [];
+    let n = 0;
+    for (let i = 0; i < list.length; i++) {
+        let tb = list[i];
+        if (tbNurAktiv && !tb.aktiv) continue;
+        let ids = tb.fahrzeugIds;
+        if (Array.isArray(ids) && ids.length) {
+            if (ids.indexOf(fzId) >= 0) n++;
+        } else {
+            let fz = tb.fahrzeug || 'allgemein';
+            if (fz === 'alle' || fz === 'allgemein' || fz === fzId) n++;
+        }
+    }
+    return n;
+}
+
 function tbKachelZurueck() {
-    tbStack.pop();
+    if (tbStack.length) {
+        tbStack.pop();
+    } else if (tbFahrzeug) {
+        tbFahrzeug = null;
+        fuelleTbFahrzeugFilter();
+    }
     tbListeAlle = false;
     tbSelectedTbnr = null;
     renderTbDetail(null);
@@ -2049,8 +2171,10 @@ function tbKachelZurueck() {
 
 function tbKachelNeuBeginnen() {
     tbStack = [];
+    tbFahrzeug = null;
     tbListeAlle = false;
     tbSelectedTbnr = null;
+    fuelleTbFahrzeugFilter();
     renderTbDetail(null);
     renderTbKacheln();
 }
@@ -2059,73 +2183,129 @@ function tbAktiveGesamt() {
     let list = (tbData && tbData.tatbestaende) || [];
     let n = 0;
     for (let i = 0; i < list.length; i++) {
-        if (tbPasstAktivFahrzeug(list[i])) n++;
+        if (tbNurAktiv && !list[i].aktiv) continue;
+        n++;
     }
     return n;
 }
 
-function tbFrageFuerEbene(prefixLen) {
-    if (prefixLen === 0) return 'Welcher Verstoß soll geprüft werden?';
-    if (prefixLen === 1) {
-        // Unter Verkehrsunfall folgen dieselben Verstoß-Kategorien als nächste Kacheln
-        if (tbStack[0] && tbStack[0].id === 'verkehrsunfall') {
-            return 'Welcher Verstoß soll geprüft werden?';
-        }
-        return 'Welcher Bereich trifft zu?';
+function tbFrageNummer() {
+    if (!tbFahrzeug) return 1;
+    return 2 + tbStack.length;
+}
+
+function tbFrageFuerEbene() {
+    if (!tbFahrzeug) return 'Worauf bezieht sich der Verstoß?';
+    if (!tbStack.length) return 'Welcher Verstoß soll geprüft werden?';
+    if (tbStack.length === 1 && tbStack[0].id === 'verkehrsunfall') {
+        return 'Welcher Verstoß soll geprüft werden?';
     }
-    if (prefixLen === 2) return 'Welcher Verstoß liegt vor?';
+    if (tbStack.length === 1) return 'Welcher Bereich trifft zu?';
+    if (tbStack.length === 2) return 'Welcher Verstoß liegt vor?';
     return 'Welche Auswahl trifft zu?';
 }
 
-function renderTbKachelFrage(ebene) {
+function renderTbKachelFrage() {
     let el = document.getElementById('tb-kachel-frage');
-    let reset = document.getElementById('tb-reset');
+    let nr = document.getElementById('tb-frage-nr');
+    let actions = document.getElementById('tb-path-actions');
     if (el) {
         if (tbListeAlle) {
             el.style.display = 'none';
             el.textContent = '';
         } else {
             el.style.display = '';
-            el.textContent = tbFrageFuerEbene(tbStack.length);
+            el.textContent = tbFrageFuerEbene();
         }
     }
-    if (reset) reset.style.display = tbStack.length ? '' : 'none';
+    if (nr) {
+        nr.style.display = tbListeAlle ? 'none' : '';
+        nr.textContent = 'Frage ' + tbFrageNummer();
+    }
+    if (actions) {
+        let show = !!(tbFahrzeug || tbStack.length);
+        actions.style.display = show ? '' : 'none';
+    }
 }
 
-function renderTbKachelMeta(ebene) {
+function renderTbKachelMeta(remaining) {
     let el = document.getElementById('tb-kachel-meta');
     if (!el) return;
-    if (!ebene.total && !tbStack.length) {
-        el.style.display = 'none';
-        el.innerHTML = '';
-        return;
-    }
-    el.style.display = '';
     let gesamt = tbAktiveGesamt();
-    let fzHint = tbFahrzeug === 'alle' ? '' : (' · Filter ' + tbFahrzeug.toUpperCase());
-    let coverOk = ebene.covered === ebene.total;
-    let left = document.createElement('div');
-    left.innerHTML = '<strong></strong><span></span>';
-    left.querySelector('strong').textContent = ebene.total.toLocaleString('de-DE');
-    left.querySelector('span').textContent =
-        ' von ' + gesamt.toLocaleString('de-DE') + ' Tatbeständen' + fzHint + (coverOk ? '' : ' · Abdeckung prüfen');
-    let actions = document.createElement('div');
-    actions.className = 'tb-meta-actions';
-    if (ebene.next.length && ebene.total > 0) {
-        let btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'tb-meta-btn' + (tbListeAlle ? ' active' : '');
-        btn.textContent = tbListeAlle ? 'Kacheln zeigen' : ('Alle ' + ebene.total + ' listen');
-        btn.onclick = () => { tbListeAlle = !tbListeAlle; renderTbKacheln(); };
-        actions.appendChild(btn);
-    }
+    let n = typeof remaining === 'number' ? remaining : gesamt;
+    el.style.display = '';
     el.innerHTML = '';
-    el.appendChild(left);
-    el.appendChild(actions);
+    let strong = document.createElement('strong');
+    strong.textContent = n.toLocaleString('de-DE');
+    el.appendChild(strong);
+    el.appendChild(document.createTextNode(' von ' + gesamt.toLocaleString('de-DE') + ' Tatbeständen verbleibend'));
+}
+
+function tbMakeTile(opts) {
+    let btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tb-tile';
+    if (opts.icon) {
+        let icon = document.createElement('span');
+        icon.className = 'tb-tile-icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = opts.icon;
+        btn.appendChild(icon);
+    }
+    let body = document.createElement('span');
+    body.className = 'tb-tile-body';
+    let label = document.createElement('span');
+    label.className = 'tb-tile-label';
+    label.textContent = opts.label || '—';
+    body.appendChild(label);
+    if (typeof opts.count === 'number') {
+        let count = document.createElement('span');
+        count.className = 'tb-tile-count';
+        count.textContent = opts.count.toLocaleString('de-DE') + (opts.count === 1 ? ' Tatbestand' : ' Tatbestände');
+        body.appendChild(count);
+    }
+    btn.appendChild(body);
+    btn.onclick = opts.onclick || null;
+    return btn;
+}
+
+function renderTbFahrzeugFrage() {
+    let tiles = document.getElementById('tb-tiles');
+    let liste = document.getElementById('tb-kachel-liste');
+    if (!tiles || !liste) return;
+    tiles.innerHTML = '';
+    liste.innerHTML = '';
+    liste.style.display = 'none';
+    renderTbBreadcrumb();
+    renderTbKachelFrage();
+    renderTbKachelMeta(tbAktiveGesamt());
+    tbFahrzeugKategorien().forEach(f => {
+        let count = tbCountForFahrzeug(f.id);
+        if (!count) return;
+        tiles.appendChild(tbMakeTile({
+            icon: f.icon,
+            label: f.label,
+            count: count,
+            onclick: () => {
+                tbFahrzeug = f.id;
+                tbStack = [];
+                tbListeAlle = false;
+                tbSelectedTbnr = null;
+                fuelleTbFahrzeugFilter();
+                renderTbDetail(null);
+                renderTbKacheln();
+            }
+        }));
+    });
 }
 
 function renderTbKacheln() {
     if (!tbData) return;
+    if (!tbFahrzeug) {
+        renderTbFahrzeugFrage();
+        return;
+    }
+
     renderTbBreadcrumb();
     let tiles = document.getElementById('tb-tiles');
     let liste = document.getElementById('tb-kachel-liste');
@@ -2134,25 +2314,14 @@ function renderTbKacheln() {
     liste.innerHTML = '';
     liste.style.display = 'none';
 
-    if (tbStack.length) {
-        let back = document.createElement('button');
-        back.type = 'button';
-        back.className = 'tb-tile tb-tile--back';
-        back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
-        back.onclick = tbKachelZurueck;
-        tiles.appendChild(back);
-    }
-
     let prefix = tbStack.map(s => s.id);
     let ebene = tbPfadEbene(prefix);
     let next = ebene.next;
     let leaves = ebene.leaves;
-    renderTbKachelFrage(ebene);
-    renderTbKachelMeta(ebene);
+    renderTbKachelFrage();
+    renderTbKachelMeta(ebene.total);
 
-    // Flatten: show every TB under this prefix (count N → N rows).
     if (tbListeAlle && ebene.total) {
-        tiles.querySelectorAll('.tb-tile:not(.tb-tile--back)').forEach(el => el.remove());
         renderTbTrefferliste(liste, ebene.all, true);
         if (ebene.total === 1) zeigeTbDetail(ebene.all[0].tbnr || ebene.all[0].id);
         return;
@@ -2163,7 +2332,6 @@ function renderTbKacheln() {
         return;
     }
 
-    // Small leaf-only groups: list all immediately (full coverage).
     if (!next.length && leaves.length) {
         renderTbTrefferliste(liste, leaves, true);
         return;
@@ -2171,17 +2339,12 @@ function renderTbKacheln() {
 
     if (next.length) {
         next.forEach((child) => {
-            let btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'tb-tile';
-            let count = child.count;
-            btn.innerHTML = '<span class="tb-tile-label"></span><span class="tb-tile-count"></span>';
-            btn.querySelector('.tb-tile-label').textContent = child.label || child.id || '—';
-            btn.querySelector('.tb-tile-count').textContent = (typeof count === 'number')
-                ? (count + (count === 1 ? ' Tatbestand' : ' Tatbestände'))
-                : '';
-            btn.onclick = () => tbKachelKlick(child);
-            tiles.appendChild(btn);
+            tiles.appendChild(tbMakeTile({
+                icon: tbTileIcon(child.id),
+                label: child.label || child.id || '—',
+                count: child.count,
+                onclick: () => tbKachelKlick(child)
+            }));
         });
     }
 
@@ -2214,27 +2377,44 @@ function renderTbBreadcrumb() {
     let el = document.getElementById('tb-breadcrumb');
     if (!el) return;
     el.innerHTML = '';
-    let rootLabel = 'Verstoß';
-    let parts = [{ label: rootLabel, idx: -1 }].concat(tbStack.map((n, i) => ({ label: n.label || n.id, idx: i })));
+    let parts = [];
+    if (tbFahrzeug) {
+        parts.push({ kind: 'fz', id: tbFahrzeug, label: tbFahrzeugLabel(tbFahrzeug), icon: tbFahrzeugIcon(tbFahrzeug) });
+    }
+    tbStack.forEach((n, i) => {
+        parts.push({ kind: 'path', idx: i, id: n.id, label: n.label || n.id, icon: tbTileIcon(n.id) });
+    });
+    if (!parts.length) return;
     parts.forEach((p, i) => {
-        if (i > 0) {
-            let sep = document.createElement('span');
-            sep.className = 'tb-crumb-sep';
-            sep.textContent = '›';
-            el.appendChild(sep);
-        }
-        if (i === parts.length - 1) {
+        let isLast = i === parts.length - 1;
+        if (isLast) {
             let cur = document.createElement('span');
             cur.className = 'tb-crumb-current';
-            cur.textContent = p.label;
+            if (p.icon) {
+                let ic = document.createElement('span');
+                ic.setAttribute('aria-hidden', 'true');
+                ic.textContent = p.icon;
+                cur.appendChild(ic);
+            }
+            cur.appendChild(document.createTextNode(p.label));
             el.appendChild(cur);
         } else {
             let btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'tb-crumb';
-            btn.textContent = p.label;
+            if (p.icon) {
+                let ic = document.createElement('span');
+                ic.setAttribute('aria-hidden', 'true');
+                ic.textContent = p.icon;
+                btn.appendChild(ic);
+            }
+            btn.appendChild(document.createTextNode(p.label));
             btn.onclick = () => {
-                tbStack = p.idx < 0 ? [] : tbStack.slice(0, p.idx + 1);
+                if (p.kind === 'fz') {
+                    tbStack = [];
+                } else {
+                    tbStack = tbStack.slice(0, p.idx + 1);
+                }
                 tbListeAlle = false;
                 tbSelectedTbnr = null;
                 renderTbDetail(null);
@@ -2419,7 +2599,7 @@ function tbSucheJetzt() {
     let meta = document.getElementById('tb-suche-meta');
     let liste = document.getElementById('tb-suche-liste');
     let leer = document.getElementById('tb-suche-leer');
-    let hatFilter = !!(q || tbnrQ || vorschrift || kategorie || punkteF || betragF || tbFahrzeug !== 'alle');
+    let hatFilter = !!(q || tbnrQ || vorschrift || kategorie || punkteF || betragF || tbFahrzeug);
     if (!hatFilter) {
         if (meta) { meta.style.display = ''; meta.textContent = 'Filter, Fahrzeug oder Suchbegriff eingeben – standardmäßig nur aktive Tatbestände.'; }
         if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
