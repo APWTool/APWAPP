@@ -2066,7 +2066,13 @@ function tbAktiveGesamt() {
 
 function tbFrageFuerEbene(prefixLen) {
     if (prefixLen === 0) return 'Welcher Verstoß soll geprüft werden?';
-    if (prefixLen === 1) return 'Welcher Bereich trifft zu?';
+    if (prefixLen === 1) {
+        // Unter Verkehrsunfall folgen dieselben Verstoß-Kategorien als nächste Kacheln
+        if (tbStack[0] && tbStack[0].id === 'verkehrsunfall') {
+            return 'Welcher Verstoß soll geprüft werden?';
+        }
+        return 'Welcher Bereich trifft zu?';
+    }
     if (prefixLen === 2) return 'Welcher Verstoß liegt vor?';
     return 'Welche Auswahl trifft zu?';
 }
