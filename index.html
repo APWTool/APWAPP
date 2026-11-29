@@ -902,6 +902,35 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
     grid-column: 1 / -1; margin: 4px 0 0; padding: 2px 4px;
     font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
 }
+.tb-fahrzeug-filter {
+    display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px;
+    position: sticky; top: 0; z-index: 5; padding: 8px 0 10px;
+    background: var(--bg-card); border-bottom: 1px solid var(--hairline);
+}
+.tb-fahrzeug-label {
+    font-size: 0.75rem; font-weight: 650; color: var(--text-secondary);
+    letter-spacing: 0.02em; text-transform: uppercase;
+}
+.tb-fahrzeug-seg { margin: 0; }
+.tb-kachel-meta {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin: 0 0 10px; padding: 8px 10px;
+    background: var(--bg-fill); border-radius: 12px;
+    font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;
+}
+.tb-kachel-meta strong { color: var(--text-main); font-weight: 700; }
+.tb-meta-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tb-meta-btn {
+    width: auto !important; min-height: 34px !important; margin: 0 !important;
+    padding: 6px 10px !important; font-size: 0.78rem !important; font-weight: 650;
+    border-radius: 10px !important; background: var(--bg-card) !important;
+    color: var(--accent) !important; border: 1px solid var(--hairline) !important;
+    box-shadow: none !important;
+}
+.tb-meta-btn.active {
+    background: var(--accent-soft) !important; border-color: var(--accent) !important;
+}
+.tb-results--tall { max-height: min(70vh, 640px); }
 .tb-filters {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px;
 }
@@ -1267,6 +1296,15 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
         <button type="button" id="tb-tab-kacheln" class="active" onclick="wechsleTbModus('kacheln')">Kacheln</button>
         <button type="button" id="tb-tab-suche" onclick="wechsleTbModus('suche')">Suche</button>
     </div>
+    <div id="tb-fahrzeug-filter" class="tb-fahrzeug-filter" role="group" aria-label="Fahrzeugfilter">
+        <span class="tb-fahrzeug-label">Fahrzeug</span>
+        <div class="fahndung-seg tb-fahrzeug-seg">
+            <button type="button" class="active" data-fz="alle" onclick="setzeTbFahrzeug('alle')">Alle</button>
+            <button type="button" data-fz="pkw" onclick="setzeTbFahrzeug('pkw')">PKW</button>
+            <button type="button" data-fz="lkw" onclick="setzeTbFahrzeug('lkw')">LKW</button>
+            <button type="button" data-fz="fahrrad" onclick="setzeTbFahrzeug('fahrrad')">Fahrrad</button>
+        </div>
+    </div>
     <div id="tb-loading" class="tb-loading" style="display:none;">
         <div class="tb-loading-spinner" aria-hidden="true"></div>
         Tatbestände werden geladen …
@@ -1275,8 +1313,9 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
     <div id="tb-content" style="display:none;">
         <div id="tb-block-kacheln" class="fahndung-block">
             <div id="tb-breadcrumb" class="tb-breadcrumb"></div>
+            <div id="tb-kachel-meta" class="tb-kachel-meta" style="display:none;"></div>
             <div id="tb-tiles" class="tb-tiles"></div>
-            <div id="tb-kachel-liste" class="tb-results" style="display:none;"></div>
+            <div id="tb-kachel-liste" class="tb-results tb-results--tall" style="display:none;"></div>
         </div>
         <div id="tb-block-suche" class="fahndung-block versteckt">
             <input id="tb-suche" type="search" placeholder="Freitext, TBNR oder Schlagwort …" autocomplete="off" oninput="tbSucheDebounced()">
@@ -1309,7 +1348,7 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
                 </div>
             </div>
             <div id="tb-suche-meta" class="fahndung-meta" style="display:none;"></div>
-            <div id="tb-suche-liste" class="tb-results" style="display:none;"></div>
+            <div id="tb-suche-liste" class="tb-results tb-results--tall" style="display:none;"></div>
             <div id="tb-suche-leer" class="tb-empty" style="display:none;">Keine Treffer.</div>
         </div>
         <div id="tb-detail" class="tb-detail" style="display:none;"></div>
@@ -1655,6 +1694,8 @@ let tbLoadPromise = null;
 let tbModus = 'kacheln';
 let tbStack = [];
 let tbNurAktiv = true;
+let tbFahrzeug = 'alle'; // alle | pkw | lkw | fahrrad
+let tbListeAlle = false; // flatten: list every TB under current path prefix
 let tbSearchTimer = null;
 let tbSelectedTbnr = null;
 
@@ -1815,6 +1856,32 @@ function toggleTbNurAktiv() {
     else tbSucheJetzt();
 }
 
+function setzeTbFahrzeug(fz) {
+    let allowed = { alle: 1, pkw: 1, lkw: 1, fahrrad: 1 };
+    tbFahrzeug = allowed[fz] ? fz : 'alle';
+    document.querySelectorAll('#tb-fahrzeug-filter [data-fz]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-fz') === tbFahrzeug);
+    });
+    if (tbModus === 'kacheln') renderTbKacheln();
+    else tbSucheJetzt();
+}
+
+/** Fahrzeugfilter: „alle“-TBs bleiben unter jedem Filter sichtbar; fahrzeugspezifische nur passend. */
+function tbPasstFahrzeug(tb) {
+    if (!tb) return false;
+    if (tbFahrzeug === 'alle') return true;
+    let fz = tb.fahrzeug || 'alle';
+    if (fz === 'alle') return true;
+    if (fz === 'fussgaenger') return false;
+    return fz === tbFahrzeug;
+}
+
+function tbPasstAktivFahrzeug(tb) {
+    if (!tb) return false;
+    if (tbNurAktiv && !tb.aktiv) return false;
+    return tbPasstFahrzeug(tb);
+}
+
 /** Baumknoten für aktuellen Pfad (nur Labels/Reihenfolge); Quelle der Wahrheit ist pfadIds. */
 function tbBaumAnPfad(prefix) {
     if (!tbData || !tbData.auswahlbaum) return null;
@@ -1831,17 +1898,12 @@ function tbBaumAnPfad(prefix) {
     return node;
 }
 
-/**
- * Nächste Kachelebene aus echten pfadIds:
- * - next: Unterkategorien (nächstes pfadIds-Segment) mit Count = passende TBs
- * - leaves: Tatbestände, deren Pfad genau hier endet
- */
-function tbPfadEbene(prefix) {
+function tbMatchingFuerPrefix(prefix) {
     let matching = [];
     let list = (tbData && tbData.tatbestaende) || [];
     for (let i = 0; i < list.length; i++) {
         let tb = list[i];
-        if (tbNurAktiv && !tb.aktiv) continue;
+        if (!tbPasstAktivFahrzeug(tb)) continue;
         let ids = tb.pfadIds;
         if (!Array.isArray(ids) || ids.length < prefix.length) continue;
         let ok = true;
@@ -1850,7 +1912,17 @@ function tbPfadEbene(prefix) {
         }
         if (ok) matching.push(tb);
     }
+    return matching;
+}
 
+/**
+ * Nächste Kachelebene aus echten pfadIds (+ Fahrzeugfilter):
+ * - next: Unterkategorien mit Count = passende TBs
+ * - leaves: Tatbestände, deren Pfad genau hier endet
+ * - all: alle TBs unter dem Prefix (für Vollständige Liste)
+ */
+function tbPfadEbene(prefix) {
+    let matching = tbMatchingFuerPrefix(prefix);
     let nextMap = new Map();
     let leaves = [];
     for (let i = 0; i < matching.length; i++) {
@@ -1889,14 +1961,48 @@ function tbPfadEbene(prefix) {
     });
     rest.sort((a, b) => String(a.label || '').localeCompare(String(b.label || ''), 'de'));
     leaves.sort((a, b) => String(a.tbnr || a.id || '').localeCompare(String(b.tbnr || b.id || ''), 'de'));
-    return { next: ordered.concat(rest), leaves: leaves, total: matching.length };
+    matching.sort((a, b) => String(a.tbnr || a.id || '').localeCompare(String(b.tbnr || b.id || ''), 'de'));
+    let next = ordered.concat(rest);
+    let covered = next.reduce((s, n) => s + (n.count || 0), 0) + leaves.length;
+    return { next: next, leaves: leaves, all: matching, total: matching.length, covered: covered };
 }
 
 function tbKachelZurueck() {
     tbStack.pop();
+    tbListeAlle = false;
     tbSelectedTbnr = null;
     renderTbDetail(null);
     renderTbKacheln();
+}
+
+function renderTbKachelMeta(ebene) {
+    let el = document.getElementById('tb-kachel-meta');
+    if (!el) return;
+    if (!tbStack.length && !ebene.total) {
+        el.style.display = 'none';
+        el.innerHTML = '';
+        return;
+    }
+    el.style.display = '';
+    let fzHint = tbFahrzeug === 'alle' ? '' : (' · Filter ' + tbFahrzeug.toUpperCase());
+    let coverOk = ebene.covered === ebene.total;
+    let left = document.createElement('div');
+    left.innerHTML = '<strong></strong><span></span>';
+    left.querySelector('strong').textContent = ebene.total + (ebene.total === 1 ? ' Tatbestand' : ' Tatbestände');
+    left.querySelector('span').textContent = fzHint + (coverOk ? '' : ' · Abdeckung prüfen');
+    let actions = document.createElement('div');
+    actions.className = 'tb-meta-actions';
+    if (ebene.next.length && ebene.total > 0) {
+        let btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tb-meta-btn' + (tbListeAlle ? ' active' : '');
+        btn.textContent = tbListeAlle ? 'Kacheln zeigen' : ('Alle ' + ebene.total + ' listen');
+        btn.onclick = () => { tbListeAlle = !tbListeAlle; renderTbKacheln(); };
+        actions.appendChild(btn);
+    }
+    el.innerHTML = '';
+    el.appendChild(left);
+    el.appendChild(actions);
 }
 
 function renderTbKacheln() {
@@ -1922,9 +2028,24 @@ function renderTbKacheln() {
     let ebene = tbPfadEbene(prefix);
     let next = ebene.next;
     let leaves = ebene.leaves;
+    renderTbKachelMeta(ebene);
+
+    // Flatten: show every TB under this prefix (count N → N rows).
+    if (tbListeAlle && ebene.total) {
+        tiles.querySelectorAll('.tb-tile:not(.tb-tile--back)').forEach(el => el.remove());
+        renderTbTrefferliste(liste, ebene.all, true);
+        if (ebene.total === 1) zeigeTbDetail(ebene.all[0].tbnr || ebene.all[0].id);
+        return;
+    }
 
     if (!next.length && leaves.length === 1) {
         zeigeTbDetail(leaves[0].tbnr || leaves[0].id);
+        return;
+    }
+
+    // Small leaf-only groups: list all immediately (full coverage).
+    if (!next.length && leaves.length) {
+        renderTbTrefferliste(liste, leaves, true);
         return;
     }
 
@@ -1945,14 +2066,12 @@ function renderTbKacheln() {
     }
 
     if (leaves.length) {
-        if (next.length) {
-            let hint = document.createElement('div');
-            hint.className = 'tb-level-leaves-hint';
-            hint.textContent = leaves.length === 1
-                ? '1 Tatbestand auf dieser Ebene'
-                : (leaves.length + ' Tatbestände auf dieser Ebene');
-            tiles.appendChild(hint);
-        }
+        let hint = document.createElement('div');
+        hint.className = 'tb-level-leaves-hint';
+        hint.textContent = leaves.length === 1
+            ? '1 Tatbestand auf dieser Ebene'
+            : (leaves.length + ' Tatbestände auf dieser Ebene');
+        tiles.appendChild(hint);
         renderTbTrefferliste(liste, leaves, true);
         return;
     }
@@ -1965,6 +2084,7 @@ function renderTbKacheln() {
 function tbKachelKlick(child) {
     if (!child || !child.id) return;
     tbStack.push({ id: child.id, label: child.label || child.id });
+    tbListeAlle = false;
     tbSelectedTbnr = null;
     renderTbDetail(null);
     renderTbKacheln();
@@ -1995,6 +2115,7 @@ function renderTbBreadcrumb() {
             btn.textContent = p.label;
             btn.onclick = () => {
                 tbStack = p.idx < 0 ? [] : tbStack.slice(0, p.idx + 1);
+                tbListeAlle = false;
                 tbSelectedTbnr = null;
                 renderTbDetail(null);
                 renderTbKacheln();
@@ -2083,6 +2204,8 @@ function renderTbDetail(tb) {
     }
     let faer = tb.faerKlasse ? String(tb.faerKlasse) : (tb.faerWert ? String(tb.faerWert) : '—');
     let punkte = tb.punkte != null ? String(tb.punkte) : '—';
+    let fzMap = { alle: 'gilt für alle', pkw: 'PKW/Motorrad', lkw: 'LKW/Bus', fahrrad: 'Fahrrad', fussgaenger: 'Fußgänger' };
+    let fzLabel = fzMap[tb.fahrzeug] || (tb.fahrzeug || 'gilt für alle');
     el.innerHTML =
         '<div class="tb-detail-head">' +
             '<div class="tb-detail-tbnr"></div>' +
@@ -2094,6 +2217,7 @@ function renderTbDetail(tb) {
             baueZustZeile('Regelsatz', '') +
             baueZustZeile('Punkte', '') +
             baueZustZeile('FAER', '') +
+            baueZustZeile('Fahrzeug', '') +
             baueZustZeile('Gültigkeit', '') +
         '</div>';
     el.querySelector('.tb-detail-tbnr').textContent = tb.tbnr || tb.id || '';
@@ -2106,6 +2230,7 @@ function renderTbDetail(tb) {
         tbFormatiereEuro(tb.betragEuro),
         punkte,
         faer,
+        fzLabel,
         gueltig
     ];
     rows.forEach((row, i) => {
@@ -2135,7 +2260,7 @@ function tbSucheJetzt() {
     let treffer = [];
     for (let i = 0; i < (tbData.tatbestaende || []).length; i++) {
         let tb = tbData.tatbestaende[i];
-        if (tbNurAktiv && !tb.aktiv) continue;
+        if (!tbPasstAktivFahrzeug(tb)) continue;
         let id = String(tb.tbnr || tb.id || '');
         if (tbnrQ && !id.toLowerCase().includes(tbnrQ)) continue;
         if (kategorie && tb.kategorieId !== kategorie) continue;
@@ -2174,9 +2299,9 @@ function tbSucheJetzt() {
     let meta = document.getElementById('tb-suche-meta');
     let liste = document.getElementById('tb-suche-liste');
     let leer = document.getElementById('tb-suche-leer');
-    let hatFilter = !!(q || tbnrQ || vorschrift || kategorie || punkteF || betragF);
+    let hatFilter = !!(q || tbnrQ || vorschrift || kategorie || punkteF || betragF || tbFahrzeug !== 'alle');
     if (!hatFilter) {
-        if (meta) { meta.style.display = ''; meta.textContent = 'Filter oder Suchbegriff eingeben – standardmäßig nur aktive Tatbestände.'; }
+        if (meta) { meta.style.display = ''; meta.textContent = 'Filter, Fahrzeug oder Suchbegriff eingeben – standardmäßig nur aktive Tatbestände.'; }
         if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
         if (leer) leer.style.display = 'none';
         return;
