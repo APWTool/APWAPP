@@ -898,6 +898,10 @@ html.schrift-gross .fahndung-em-chip { font-size: 0.88em; }
     letter-spacing: 0.02em;
 }
 .tb-tile-label { word-break: break-word; }
+.tb-level-leaves-hint {
+    grid-column: 1 / -1; margin: 4px 0 0; padding: 2px 4px;
+    font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
+}
 .tb-filters {
     display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 12px;
 }
@@ -1807,18 +1811,96 @@ function toggleTbNurAktiv() {
         btn.setAttribute('aria-pressed', tbNurAktiv ? 'true' : 'false');
         btn.textContent = tbNurAktiv ? 'On' : 'Off';
     }
-    tbSucheJetzt();
+    if (tbModus === 'kacheln') renderTbKacheln();
+    else tbSucheJetzt();
 }
 
-function tbAktuellerKnoten() {
-    if (!tbData || !tbData.auswahlbaum) return { id: 'root', label: 'Übersicht', children: [] };
-    if (!tbStack.length) return tbData.auswahlbaum;
-    return tbStack[tbStack.length - 1];
+/** Baumknoten für aktuellen Pfad (nur Labels/Reihenfolge); Quelle der Wahrheit ist pfadIds. */
+function tbBaumAnPfad(prefix) {
+    if (!tbData || !tbData.auswahlbaum) return null;
+    let node = tbData.auswahlbaum;
+    for (let i = 0; i < prefix.length; i++) {
+        let kids = node.children || [];
+        let next = null;
+        for (let k = 0; k < kids.length; k++) {
+            if (kids[k] && kids[k].id === prefix[i]) { next = kids[k]; break; }
+        }
+        if (!next) return null;
+        node = next;
+    }
+    return node;
+}
+
+/**
+ * Nächste Kachelebene aus echten pfadIds:
+ * - next: Unterkategorien (nächstes pfadIds-Segment) mit Count = passende TBs
+ * - leaves: Tatbestände, deren Pfad genau hier endet
+ */
+function tbPfadEbene(prefix) {
+    let matching = [];
+    let list = (tbData && tbData.tatbestaende) || [];
+    for (let i = 0; i < list.length; i++) {
+        let tb = list[i];
+        if (tbNurAktiv && !tb.aktiv) continue;
+        let ids = tb.pfadIds;
+        if (!Array.isArray(ids) || ids.length < prefix.length) continue;
+        let ok = true;
+        for (let p = 0; p < prefix.length; p++) {
+            if (ids[p] !== prefix[p]) { ok = false; break; }
+        }
+        if (ok) matching.push(tb);
+    }
+
+    let nextMap = new Map();
+    let leaves = [];
+    for (let i = 0; i < matching.length; i++) {
+        let tb = matching[i];
+        let ids = tb.pfadIds;
+        let labels = Array.isArray(tb.pfad) ? tb.pfad : [];
+        if (ids.length === prefix.length) {
+            leaves.push(tb);
+            continue;
+        }
+        let nid = ids[prefix.length];
+        if (!nid) continue;
+        let nlabel = labels[prefix.length] || nid;
+        let entry = nextMap.get(nid);
+        if (!entry) {
+            entry = { id: nid, label: nlabel, count: 0 };
+            nextMap.set(nid, entry);
+        }
+        entry.count++;
+    }
+
+    let ordered = [];
+    let seen = new Set();
+    let treeNode = tbBaumAnPfad(prefix);
+    let treeKids = (treeNode && treeNode.children) || [];
+    for (let i = 0; i < treeKids.length; i++) {
+        let c = treeKids[i];
+        if (!c || !c.id || !nextMap.has(c.id)) continue;
+        let e = nextMap.get(c.id);
+        ordered.push({ id: e.id, label: c.label || e.label, count: e.count });
+        seen.add(c.id);
+    }
+    let rest = [];
+    nextMap.forEach((e, id) => {
+        if (!seen.has(id)) rest.push(e);
+    });
+    rest.sort((a, b) => String(a.label || '').localeCompare(String(b.label || ''), 'de'));
+    leaves.sort((a, b) => String(a.tbnr || a.id || '').localeCompare(String(b.tbnr || b.id || ''), 'de'));
+    return { next: ordered.concat(rest), leaves: leaves, total: matching.length };
+}
+
+function tbKachelZurueck() {
+    tbStack.pop();
+    tbSelectedTbnr = null;
+    renderTbDetail(null);
+    renderTbKacheln();
 }
 
 function renderTbKacheln() {
     if (!tbData) return;
-    let node = tbAktuellerKnoten();
     renderTbBreadcrumb();
     let tiles = document.getElementById('tb-tiles');
     let liste = document.getElementById('tb-kachel-liste');
@@ -1832,22 +1914,26 @@ function renderTbKacheln() {
         back.type = 'button';
         back.className = 'tb-tile tb-tile--back';
         back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
-        back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
+        back.onclick = tbKachelZurueck;
         tiles.appendChild(back);
     }
 
-    let children = (node.children || []).filter(ch => {
-        if (!tbNurAktiv) return true;
-        if (typeof ch.count === 'number') return ch.count > 0;
-        return true;
-    });
-    if (children.length) {
-        children.forEach((child) => {
+    let prefix = tbStack.map(s => s.id);
+    let ebene = tbPfadEbene(prefix);
+    let next = ebene.next;
+    let leaves = ebene.leaves;
+
+    if (!next.length && leaves.length === 1) {
+        zeigeTbDetail(leaves[0].tbnr || leaves[0].id);
+        return;
+    }
+
+    if (next.length) {
+        next.forEach((child) => {
             let btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'tb-tile';
-            let count = (typeof child.count === 'number') ? child.count
-                : (child.tbnrs ? child.tbnrs.length : (child.tbnr ? 1 : (child.children ? child.children.length : 0)));
+            let count = child.count;
             btn.innerHTML = '<span class="tb-tile-label"></span><span class="tb-tile-count"></span>';
             btn.querySelector('.tb-tile-label').textContent = child.label || child.id || '—';
             btn.querySelector('.tb-tile-count').textContent = (typeof count === 'number')
@@ -1856,80 +1942,32 @@ function renderTbKacheln() {
             btn.onclick = () => tbKachelKlick(child);
             tiles.appendChild(btn);
         });
+    }
+
+    if (leaves.length) {
+        if (next.length) {
+            let hint = document.createElement('div');
+            hint.className = 'tb-level-leaves-hint';
+            hint.textContent = leaves.length === 1
+                ? '1 Tatbestand auf dieser Ebene'
+                : (leaves.length + ' Tatbestände auf dieser Ebene');
+            tiles.appendChild(hint);
+        }
+        renderTbTrefferliste(liste, leaves, true);
         return;
     }
 
-    let tbnrs = tbKnotenTbnrs(node);
-    if (tbnrs.length === 1) {
-        zeigeTbDetail(tbnrs[0]);
-        return;
+    if (!next.length) {
+        tiles.innerHTML += '<div class="tb-empty" style="grid-column:1/-1;">Keine Einträge auf dieser Ebene.</div>';
     }
-    if (tbnrs.length) {
-        renderTbTrefferliste(liste, tbnrs.map(id => tbByTbnr[id]).filter(Boolean), true);
-        return;
-    }
-    tiles.innerHTML += '<div class="tb-empty" style="grid-column:1/-1;">Keine Einträge auf dieser Ebene.</div>';
-}
-
-function tbKnotenTbnrs(node) {
-    if (!node) return [];
-    if (node.tbnr) return [String(node.tbnr)];
-    if (Array.isArray(node.tbnrs)) return node.tbnrs.map(String);
-    if (Array.isArray(node.children)) {
-        let out = [];
-        node.children.forEach(ch => { out = out.concat(tbKnotenTbnrs(ch)); });
-        return out;
-    }
-    return [];
 }
 
 function tbKachelKlick(child) {
-    if (!child) return;
-    if (child.children && child.children.length) {
-        tbStack.push(child);
-        tbSelectedTbnr = null;
-        renderTbDetail(null);
-        renderTbKacheln();
-        return;
-    }
-    let tbnrs = tbKnotenTbnrs(child);
-    if (tbnrs.length === 1) {
-        tbStack.push(child);
-        renderTbBreadcrumb();
-        let tiles = document.getElementById('tb-tiles');
-        let liste = document.getElementById('tb-kachel-liste');
-        if (tiles) {
-            tiles.innerHTML = '';
-            let back = document.createElement('button');
-            back.type = 'button';
-            back.className = 'tb-tile tb-tile--back';
-            back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
-            back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
-            tiles.appendChild(back);
-        }
-        if (liste) { liste.style.display = 'none'; liste.innerHTML = ''; }
-        zeigeTbDetail(tbnrs[0]);
-        return;
-    }
-    if (tbnrs.length) {
-        tbStack.push(child);
-        renderTbBreadcrumb();
-        let tiles = document.getElementById('tb-tiles');
-        let liste = document.getElementById('tb-kachel-liste');
-        if (tiles) {
-            tiles.innerHTML = '';
-            let back = document.createElement('button');
-            back.type = 'button';
-            back.className = 'tb-tile tb-tile--back';
-            back.innerHTML = '<span aria-hidden="true">←</span><span>Zurück</span>';
-            back.onclick = () => { tbStack.pop(); tbSelectedTbnr = null; renderTbDetail(null); renderTbKacheln(); };
-            tiles.appendChild(back);
-        }
-        let items = tbnrs.map(id => tbByTbnr[id]).filter(tb => tb && (!tbNurAktiv || tb.aktiv));
-        renderTbTrefferliste(liste, items, true);
-        if (items.length === 1) zeigeTbDetail(items[0].tbnr || items[0].id);
-        return;
-    }
+    if (!child || !child.id) return;
+    tbStack.push({ id: child.id, label: child.label || child.id });
+    tbSelectedTbnr = null;
+    renderTbDetail(null);
+    renderTbKacheln();
 }
 
 function renderTbBreadcrumb() {
