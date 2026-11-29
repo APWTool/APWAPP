@@ -1125,7 +1125,7 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
                 <span class="setting-label">Mehrfachzuweisung</span>
                 <button type="button" class="toggle-switch" id="toggle-fahndungMehrfachMap" onclick="toggleFahndungMehrfach()" aria-pressed="false">Off</button>
             </div>
-            <p id="fahndung-strassen-hinweis" class="fahndung-map-hint" style="display:none;">Bereiche folgen Hauptstraßen (BAB / B / L) als Grenzen.</p>
+            <p id="fahndung-strassen-hinweis" class="fahndung-map-hint" style="display:none;">Bereichsgrenzen verlaufen entlang realer Straßenverläufe (BAB / B / L) – keine freien Schnittlinien.</p>
             <p id="fahndung-map-hint" class="fahndung-map-hint">EM antippen, dann Bereich wählen – oder per Drag &amp; Drop zuordnen.</p>
             <div class="fahndung-section-title">Verfügbare EM</div>
             <div id="fahndung-map-em-pool" class="fahndung-em-pool"></div>
@@ -8234,10 +8234,10 @@ function sammleFahndungGrenzStrassen(center, radiusKm) {
             if (klasse === 'B' && !name.startsWith('B')) return;
             if (klasse === 'L' && !(name.startsWith('L') || name.startsWith('K'))) return;
             let bearing = berechneStrassenBearingAmPunkt(k.feature, pt);
-            let score = basisScore - (k.dist || 0) * 80;
+            let score = basisScore - (k.dist || 0) * 90;
             try {
                 let len = turf.length(k.feature, { units: 'kilometers' }) || 0;
-                score += Math.min(12, len);
+                score += Math.min(20, len);
             } catch (e) {}
             hits.push({
                 name: name,
@@ -8253,32 +8253,12 @@ function sammleFahndungGrenzStrassen(center, radiusKm) {
     addHits(datenBund.length ? datenBund : datenBAB, 'BUND', 'B', 80);
     addHits(datenLand.length ? datenLand : datenBAB, 'LAND', 'L', 45);
 
-    // Beste Instanz je Straßenname
+    // Beste Instanz je Straßenname (kein Bearing-Merge – Kreuzungen brauchen beide Achsen)
     let byName = {};
     hits.forEach(h => {
         if (!byName[h.name] || h.score > byName[h.name].score) byName[h.name] = h;
     });
-    let roads = Object.values(byName).sort((a, b) => b.score - a.score);
-
-    // Ähnliche Bearings zusammenführen (gleiche Korridor-Richtung)
-    let unique = [];
-    roads.forEach(r => {
-        let ang = fahndungNorm180(r.bearing);
-        let twin = unique.find(u => fahndungWinkelDiff(fahndungNorm180(u.bearing), ang) < 14);
-        if (twin) {
-            if (r.score > twin.score) {
-                twin.name = r.name;
-                twin.klasse = r.klasse;
-                twin.dist = r.dist;
-                twin.bearing = r.bearing;
-                twin.feature = r.feature;
-                twin.score = r.score;
-            }
-            return;
-        }
-        unique.push(r);
-    });
-    return unique.slice(0, 8);
+    return Object.values(byName).sort((a, b) => b.score - a.score).slice(0, 12);
 }
 
 function baueFahndungAussenPoly(center, radiusKm, form) {
@@ -8297,9 +8277,6 @@ function baueFahndungAussenPoly(center, radiusKm, form) {
 
 function clippeFahndungLinieAnRadius(feature, center, radiusKm) {
     try {
-        let circle = baueFahndungAussenPoly(center, radiusKm * 1.02, 'kreis');
-        if (typeof turf.booleanIntersects === 'function' && !turf.booleanIntersects(feature, circle)) return null;
-        // Linie auf Punkte innerhalb des Radius beschränken
         let coords = (feature.geometry && feature.geometry.coordinates) || [];
         if (feature.geometry && feature.geometry.type === 'MultiLineString') {
             coords = coords.reduce((acc, c) => acc.concat(c), []);
@@ -8308,8 +8285,8 @@ function clippeFahndungLinieAnRadius(feature, center, radiusKm) {
         let segments = [];
         coords.forEach(c => {
             let d = turf.distance(turf.point(center), turf.point(c), { units: 'kilometers' });
-            if (d <= radiusKm * 1.05) {
-                kept.push(c);
+            if (d <= radiusKm * 1.08) {
+                kept.push(c.slice());
             } else if (kept.length >= 2) {
                 segments.push(kept.slice());
                 kept = [];
@@ -8330,42 +8307,261 @@ function clippeFahndungLinieAnRadius(feature, center, radiusKm) {
     }
 }
 
-function baueSektorKantenAusStrassen(roads, anzahl) {
-    let primary = roads.length ? roads[0].bearing : -90;
-    let step = 360 / anzahl;
-    let roadAngles = [];
-    roads.forEach(r => {
-        roadAngles.push(fahndungNorm360(r.bearing));
-        roadAngles.push(fahndungNorm360(r.bearing + 180));
-    });
-
-    // Gleichmäßige Sektoren, ausgerichtet an stärkster Straße; Kanten an Straßen snappen
-    let rays = [];
-    for (let i = 0; i < anzahl; i++) {
-        let ideal = fahndungNorm360(primary + i * step);
-        let best = ideal;
-        let bestDiff = 18;
-        roadAngles.forEach(a => {
-            let d = fahndungWinkelDiff(ideal, a);
-            if (d < bestDiff) { bestDiff = d; best = a; }
-        });
-        rays.push(fahndungNorm360(best));
-    }
-
-    // Duplikate vermeiden – sonst Fallback auf gleichmäßige Teilung
-    rays = rays.map(fahndungNorm360).sort((a, b) => a - b);
+function fahndungCoordsBereinigen(coords) {
     let cleaned = [];
-    rays.forEach(r => {
-        if (!cleaned.length || fahndungWinkelDiff(cleaned[cleaned.length - 1], r) >= 8) cleaned.push(r);
+    (coords || []).forEach(c => {
+        if (!c || c.length < 2) return;
+        if (!cleaned.length) {
+            cleaned.push(c.slice());
+            return;
+        }
+        let prev = cleaned[cleaned.length - 1];
+        if (Math.abs(prev[0] - c[0]) > 1e-9 || Math.abs(prev[1] - c[1]) > 1e-9) cleaned.push(c.slice());
     });
-    if (cleaned.length >= 2 && fahndungWinkelDiff(cleaned[0], cleaned[cleaned.length - 1]) < 8) {
-        cleaned.pop();
-    }
-    if (cleaned.length !== anzahl) {
-        cleaned = [];
-        for (let i = 0; i < anzahl; i++) cleaned.push(fahndungNorm360(primary + i * step));
-    }
     return cleaned;
+}
+
+function fahndungPolyTeile(feature) {
+    if (!feature || !feature.geometry) return [];
+    if (feature.geometry.type === 'Polygon') return [feature];
+    if (feature.geometry.type === 'MultiPolygon') {
+        return feature.geometry.coordinates.map(coords => turf.polygon(coords, feature.properties || {}));
+    }
+    return [];
+}
+
+function fahndungRingCoords(poly) {
+    let parts = fahndungPolyTeile(poly);
+    let rings = [];
+    parts.forEach(p => {
+        let ring = (p.geometry && p.geometry.coordinates && p.geometry.coordinates[0]) || [];
+        if (ring.length) rings.push(ring);
+    });
+    return rings;
+}
+
+function verlaengereFahndungSchnittlinie(line, center, radiusKm) {
+    try {
+        let coords = (line.geometry && line.geometry.coordinates || []).map(c => c.slice());
+        if (coords.length < 2) return null;
+        let pt = turf.point(center);
+        function extendEnd(fromIdx, towardIdx) {
+            let a = coords[fromIdx];
+            let b = coords[towardIdx];
+            let bear = turf.bearing(turf.point(b), turf.point(a));
+            let cur = a.slice();
+            let out = [cur];
+            let d = turf.distance(pt, turf.point(cur), { units: 'kilometers' });
+            for (let i = 0; i < 50 && d < radiusKm * 1.1; i++) {
+                cur = destinationCoord(cur, 0.04, bear);
+                out.push(cur);
+                d = turf.distance(pt, turf.point(cur), { units: 'kilometers' });
+            }
+            if (d < radiusKm * 1.05) {
+                let rimBear = turf.bearing(pt, turf.point(cur));
+                out.push(destinationCoord(center, radiusKm * 1.12, rimBear));
+            }
+            return out;
+        }
+        let head = extendEnd(0, 1).reverse();
+        let tail = extendEnd(coords.length - 1, coords.length - 2);
+        let mid = coords.slice(1, -1);
+        let full = fahndungCoordsBereinigen(head.concat(mid).concat(tail));
+        if (full.length < 2) return null;
+        return turf.lineString(full, line.properties || {});
+    } catch (e) {
+        return null;
+    }
+}
+
+function sammleFahndungSchnittStrassen(center, radiusKm, roads) {
+    let pt = turf.point(center);
+    let cutters = [];
+    (roads || []).forEach(road => {
+        let clipped = clippeFahndungLinieAnRadius(road.feature, center, radiusKm);
+        if (!clipped) return;
+        let clipLen = 0;
+        try { clipLen = turf.length(clipped, { units: 'kilometers' }) || 0; } catch (e) { return; }
+        if (clipLen < radiusKm * 0.4) return;
+        let nearDist = road.dist || 0;
+        try {
+            let snap = turf.nearestPointOnLine(clipped, pt, { units: 'kilometers' });
+            nearDist = (snap.properties && snap.properties.dist != null) ? snap.properties.dist : nearDist;
+        } catch (e) {}
+        if (nearDist > radiusKm * 0.55) return;
+        let extended = verlaengereFahndungSchnittlinie(clipped, center, radiusKm);
+        if (!extended) return;
+        let axis = 0;
+        try {
+            let a = turf.along(clipped, Math.min(0.05, clipLen * 0.1), { units: 'kilometers' });
+            let b = turf.along(clipped, Math.max(clipLen * 0.9, clipLen - 0.05), { units: 'kilometers' });
+            axis = fahndungNorm180(turf.bearing(a, b));
+        } catch (e) {
+            axis = fahndungNorm180(road.bearing || 0);
+        }
+        cutters.push({
+            name: road.name,
+            klasse: road.klasse,
+            score: road.score,
+            dist: nearDist,
+            feature: road.feature,
+            clipped: clipped,
+            extended: extended,
+            clipLen: clipLen,
+            axis: axis,
+            cutScore: road.score + clipLen * 15 - nearDist * 50
+        });
+    });
+    cutters.sort((a, b) => b.cutScore - a.cutScore);
+    return cutters;
+}
+
+function waehleFahndungSchnittStrassen(cutters, anzahl) {
+    if (!cutters.length) return [];
+    // Ziel: möglichst genau anzahl Flächen → ca. ceil(log2(anzahl)) bis ceil(anzahl/2) Schnitte
+    let need = Math.max(1, Math.ceil(anzahl / 2));
+    need = Math.min(need, 3, cutters.length);
+    let selected = [];
+    cutters.forEach(c => {
+        if (selected.length >= need) return;
+        let twin = selected.find(s => {
+            let d = Math.abs(s.axis - c.axis);
+            d = Math.min(d, 180 - d);
+            return d < 28;
+        });
+        if (twin) return;
+        selected.push(c);
+    });
+    if (!selected.length) selected = cutters.slice(0, 1);
+    while (selected.length < need && selected.length < cutters.length) {
+        let next = cutters.find(c => selected.indexOf(c) < 0);
+        if (!next) break;
+        selected.push(next);
+    }
+    return selected;
+}
+
+function fahndungPolygoneBeruehrenSich(a, b) {
+    if (!a || !b) return false;
+    try {
+        if (typeof turf.booleanIntersects === 'function' && turf.booleanIntersects(a, b)) return true;
+    } catch (e) {}
+    try {
+        if (typeof turf.booleanOverlap === 'function' && turf.booleanOverlap(a, b)) return true;
+    } catch (e) {}
+    try {
+        let lineA = typeof turf.polygonToLine === 'function' ? turf.polygonToLine(a) : null;
+        if (lineA && typeof turf.buffer === 'function') {
+            let halo = turf.buffer(lineA, 0.008, { units: 'kilometers' });
+            if (halo && turf.booleanIntersects(halo, b)) return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+function schneideFahndungMitStrassen(outer, cutters) {
+    if (!outer || typeof turf.difference !== 'function' || typeof turf.buffer !== 'function') return null;
+    let pieces = [outer];
+    let used = [];
+    cutters.forEach(c => {
+        let buf = null;
+        try { buf = turf.buffer(c.extended || c.clipped, 0.014, { units: 'kilometers' }); } catch (e) { buf = null; }
+        if (!buf) return;
+        let next = [];
+        pieces.forEach(piece => {
+            try {
+                let diff = turf.difference(piece, buf);
+                if (!diff) return;
+                fahndungPolyTeile(diff).forEach(p => next.push(p));
+            } catch (e) {
+                next.push(piece);
+            }
+        });
+        if (next.length > pieces.length) {
+            pieces = next;
+            used.push(c);
+        } else if (next.length === pieces.length && next.length > 0) {
+            // Kein Split, aber Korridor entfernt – nur übernehmen wenn Flächen sinnvoll bleiben
+            let areaBefore = pieces.reduce((s, p) => s + (turf.area(p) || 0), 0);
+            let areaAfter = next.reduce((s, p) => s + (turf.area(p) || 0), 0);
+            if (areaAfter > areaBefore * 0.85) {
+                pieces = next;
+                used.push(c);
+            }
+        }
+    });
+    return { pieces: pieces, used: used };
+}
+
+function mergeFahndungStueckeAufAnzahl(pieces, center, anzahl) {
+    let pt = turf.point(center);
+    let list = (pieces || []).map(p => {
+        let cen = null;
+        try { cen = turf.centroid(p); } catch (e) { cen = pt; }
+        return {
+            poly: p,
+            bear: fahndungNorm360(turf.bearing(pt, cen)),
+            area: turf.area(p) || 0
+        };
+    }).filter(x => x.area > 50);
+    list.sort((a, b) => a.bear - b.bear);
+
+    let guard = 0;
+    while (list.length > anzahl && guard++ < 60) {
+        // Kleinste Fläche mit berührendem Nachbarn mergen (nicht nur Winkel-Nachbar)
+        let candidates = list
+            .map((item, idx) => ({ idx: idx, area: item.area }))
+            .sort((a, b) => a.area - b.area);
+        let mergedOk = false;
+        for (let ci = 0; ci < candidates.length && !mergedOk; ci++) {
+            let minI = candidates[ci].idx;
+            let neighborIdx = [];
+            for (let j = 0; j < list.length; j++) {
+                if (j === minI) continue;
+                if (fahndungPolygoneBeruehrenSich(list[minI].poly, list[j].poly)) neighborIdx.push(j);
+            }
+            if (!neighborIdx.length) {
+                // Fallback: Winkel-Nachbarn
+                neighborIdx = [(minI + 1) % list.length, (minI - 1 + list.length) % list.length];
+            }
+            neighborIdx.sort((a, b) => {
+                let ga = fahndungWinkelDiff(list[minI].bear, list[a].bear);
+                let gb = fahndungWinkelDiff(list[minI].bear, list[b].bear);
+                return ga - gb;
+            });
+            for (let ni = 0; ni < neighborIdx.length && !mergedOk; ni++) {
+                let other = neighborIdx[ni];
+                if (other === minI) continue;
+                try {
+                    let merged = turf.union(list[minI].poly, list[other].poly);
+                    if (!merged) continue;
+                    let parts = fahndungPolyTeile(merged);
+                    // Nur akzeptieren wenn Union eine zusammenhängende Fläche ergibt
+                    if (parts.length !== 1) continue;
+                    let keep = list.filter((_, idx) => idx !== minI && idx !== other);
+                    let cen = turf.centroid(parts[0]);
+                    keep.push({
+                        poly: parts[0],
+                        bear: fahndungNorm360(turf.bearing(pt, cen)),
+                        area: turf.area(parts[0]) || 0
+                    });
+                    list = keep.sort((a, b) => a.bear - b.bear);
+                    mergedOk = true;
+                } catch (e) {}
+            }
+        }
+        if (!mergedOk) {
+            // Letzter Ausweg: kleinste Fläche verwerfen
+            let minI = 0;
+            for (let i = 1; i < list.length; i++) {
+                if (list[i].area < list[minI].area) minI = i;
+            }
+            list.splice(minI, 1);
+        }
+    }
+
+    if (list.length !== anzahl) return null;
+    return list.sort((a, b) => a.bear - b.bear).map(x => x.poly);
 }
 
 function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form) {
@@ -8374,53 +8570,114 @@ function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form) {
     if (!roads.length) return null;
 
     let polys = [];
-    if (anzahl === 1) {
-        polys = [baueFahndungAussenPoly(center, radiusKm, form)];
-    } else if (form === 'quadrat') {
-        // Gleichmäßige Winkelsektoren (an Straßenkanten ausgerichtet) × Schnitt mit Quadrat
-        let rays = baueSektorKantenAusStrassen(roads, anzahl);
-        let square = baueFahndungAussenPoly(center, radiusKm, 'quadrat');
-        for (let i = 0; i < anzahl; i++) {
-            let start = rays[i];
-            let end = rays[(i + 1) % anzahl];
-            if (end <= start) end += 360;
-            let wedge = baueFahndungKreisSektor(center, radiusKm * 1.45, start, end, 36);
-            let clipped = null;
-            try {
-                if (typeof turf.intersect === 'function') {
-                    clipped = turf.intersect(wedge, square);
-                }
-            } catch (e) { clipped = null; }
-            polys.push(clipped || wedge);
-        }
-        // Falls Intersect fehlschlägt und Polys inkonsistent: Fallback null
-        if (polys.filter(Boolean).length !== anzahl) return null;
-    } else {
-        let rays = baueSektorKantenAusStrassen(roads, anzahl);
-        for (let i = 0; i < anzahl; i++) {
-            let start = rays[i];
-            let end = rays[(i + 1) % anzahl];
-            if (end <= start) end += 360;
-            polys.push(baueFahndungKreisSektor(center, radiusKm, start, end));
-        }
-    }
-
     let grenzen = [];
     let labels = [];
-    roads.slice(0, Math.max(2, Math.min(6, anzahl + 1))).forEach(r => {
-        let clipped = clippeFahndungLinieAnRadius(r.feature, center, radiusKm);
-        if (clipped) {
-            clipped.properties = clipped.properties || {};
-            clipped.properties._fahndungLabel = r.name;
-            grenzen.push(clipped);
-            try {
-                let mid = turf.along(clipped, (turf.length(clipped, { units: 'kilometers' }) || 0.01) / 2, { units: 'kilometers' });
-                labels.push({ name: r.name, coord: turf.getCoord(mid), klasse: r.klasse });
-            } catch (e) {}
+    let usedCutters = [];
+
+    if (anzahl === 1) {
+        polys = [baueFahndungAussenPoly(center, radiusKm, form)];
+    } else {
+        let buildRadius = form === 'quadrat' ? radiusKm * 1.45 : radiusKm;
+        let cutters = sammleFahndungSchnittStrassen(center, buildRadius, roads);
+        if (!cutters.length) return null;
+        let selected = waehleFahndungSchnittStrassen(cutters, anzahl);
+        if (!selected.length) return null;
+
+        let outer = baueFahndungAussenPoly(center, buildRadius, form === 'quadrat' ? 'kreis' : form);
+        let split = schneideFahndungMitStrassen(outer, selected);
+        if (!split || !split.pieces || split.pieces.length < 2) return null;
+
+        let square = form === 'quadrat' ? baueFahndungAussenPoly(center, radiusKm, 'quadrat') : null;
+        let pieces = split.pieces;
+        if (square && typeof turf.intersect === 'function') {
+            let clippedPieces = [];
+            pieces.forEach(p => {
+                try {
+                    let c = turf.intersect(p, square);
+                    fahndungPolyTeile(c).forEach(part => clippedPieces.push(part));
+                } catch (e) {
+                    clippedPieces.push(p);
+                }
+            });
+            if (clippedPieces.length >= 2) pieces = clippedPieces;
         }
+
+        if (pieces.length > anzahl) {
+            polys = mergeFahndungStueckeAufAnzahl(pieces, center, anzahl);
+        } else if (pieces.length === anzahl) {
+            let pt = turf.point(center);
+            polys = pieces.slice().sort((a, b) => {
+                let ba = fahndungNorm360(turf.bearing(pt, turf.centroid(a)));
+                let bb = fahndungNorm360(turf.bearing(pt, turf.centroid(b)));
+                return ba - bb;
+            });
+        } else if (pieces.length > 1 && pieces.length < anzahl) {
+            // Zu wenig Flächen: mit zusätzlichen Cuttern nachlegen
+            let extra = cutters.filter(c => selected.indexOf(c) < 0).slice(0, 3);
+            if (extra.length) {
+                let again = schneideFahndungMitStrassen(outer, selected.concat(extra));
+                if (again && again.pieces && again.pieces.length >= anzahl) {
+                    pieces = again.pieces;
+                    if (square && typeof turf.intersect === 'function') {
+                        let clippedPieces = [];
+                        pieces.forEach(p => {
+                            try {
+                                let c = turf.intersect(p, square);
+                                fahndungPolyTeile(c).forEach(part => clippedPieces.push(part));
+                            } catch (e) { clippedPieces.push(p); }
+                        });
+                        if (clippedPieces.length >= 2) pieces = clippedPieces;
+                    }
+                    split.used = again.used;
+                    polys = pieces.length === anzahl
+                        ? pieces
+                        : mergeFahndungStueckeAufAnzahl(pieces, center, anzahl);
+                }
+            }
+            if (!polys || !polys.length) return null;
+        } else {
+            return null;
+        }
+
+        if (!polys || polys.filter(Boolean).length !== anzahl) return null;
+        usedCutters = split.used && split.used.length ? split.used : selected;
+
+        usedCutters.forEach(c => {
+            let line = clippeFahndungLinieAnRadius(c.feature, center, radiusKm) || c.clipped;
+            if (!line) return;
+            line.properties = Object.assign({}, line.properties || {}, {
+                STRBEZ: c.name,
+                _fahndungLabel: c.name,
+                _fahndungGrenze: true
+            });
+            grenzen.push(line);
+            try {
+                let mid = turf.along(line, (turf.length(line, { units: 'kilometers' }) || 0.01) / 2, { units: 'kilometers' });
+                labels.push({ name: c.name, coord: turf.getCoord(mid), klasse: c.klasse });
+            } catch (e) {}
+        });
+    }
+
+    let labeled = {};
+    labels.forEach(l => { labeled[l.name] = true; });
+    roads.slice(0, 5).forEach(r => {
+        if (labeled[r.name]) return;
+        let clipped = clippeFahndungLinieAnRadius(r.feature, center, radiusKm);
+        if (!clipped) return;
+        clipped.properties = Object.assign({}, clipped.properties || {}, {
+            STRBEZ: r.name,
+            _fahndungLabel: r.name,
+            _fahndungGrenze: false
+        });
+        grenzen.push(clipped);
+        try {
+            let mid = turf.along(clipped, (turf.length(clipped, { units: 'kilometers' }) || 0.01) / 2, { units: 'kilometers' });
+            labels.push({ name: r.name, coord: turf.getCoord(mid), klasse: r.klasse });
+            labeled[r.name] = true;
+        } catch (e) {}
     });
 
-    return { polys: polys, grenzen: grenzen, labels: labels, roads: roads };
+    return { polys: polys, grenzen: grenzen, labels: labels, roads: roads, cutters: usedCutters };
 }
 
 function holeFahndungSektorPolygone() {
@@ -8491,7 +8748,13 @@ function zeichneFahndungBereich(skipFit) {
         if (!poly) return;
         let farbe = FAHNDUNG_FARBEN[idx % FAHNDUNG_FARBEN.length];
         L.geoJSON(poly, {
-            style: { color: farbe, weight: 2.5, fillColor: farbe, fillOpacity: 0.28 },
+            style: {
+                color: fahndungStrassenModusAktiv ? farbe : farbe,
+                weight: fahndungStrassenModusAktiv ? 1.2 : 2.5,
+                opacity: fahndungStrassenModusAktiv ? 0.55 : 1,
+                fillColor: farbe,
+                fillOpacity: fahndungStrassenModusAktiv ? 0.32 : 0.28
+            },
             onEachFeature: function(feature, layer) {
                 layer.on('click', function() {
                     if (fahndungPosSetzen) return;
@@ -8514,18 +8777,34 @@ function zeichneFahndungBereich(skipFit) {
                 interactive: false
             }).addTo(fahndungMapLayer);
             bounds.push([c[1], c[0]]);
-            let ring = (poly.geometry && poly.geometry.coordinates && poly.geometry.coordinates[0]) || [];
-            ring.forEach(coord => bounds.push([coord[1], coord[0]]));
+            fahndungRingCoords(poly).forEach(ring => {
+                ring.forEach(coord => {
+                    if (coord && coord.length >= 2 && isFinite(coord[0]) && isFinite(coord[1])) {
+                        bounds.push([coord[1], coord[0]]);
+                    }
+                });
+            });
         } catch (e) {}
     });
 
-    // Straßengrenzen deutlich einzeichnen
+    // Straßengrenzen deutlich einzeichnen (Halo + Kernlinie; Sektorgrenzen stärker)
     (fahndungGrenzLinien || []).forEach(line => {
+        let istGrenze = !!(line.properties && line.properties._fahndungGrenze);
         L.geoJSON(line, {
             style: {
-                color: '#1c1c1e',
-                weight: 3.5,
-                opacity: 0.9,
+                color: '#ffffff',
+                weight: istGrenze ? 9 : 5,
+                opacity: istGrenze ? 0.95 : 0.55,
+                lineCap: 'round',
+                lineJoin: 'round'
+            },
+            interactive: false
+        }).addTo(fahndungMapLayer);
+        L.geoJSON(line, {
+            style: {
+                color: '#111111',
+                weight: istGrenze ? 5 : 2.5,
+                opacity: istGrenze ? 0.98 : 0.7,
                 lineCap: 'round',
                 lineJoin: 'round'
             },
@@ -8537,7 +8816,7 @@ function zeichneFahndungBereich(skipFit) {
         L.marker([lab.coord[1], lab.coord[0]], {
             icon: L.divIcon({
                 className: 'fahndung-zone-label',
-                html: '<span style="border-left:3px solid #1c1c1e;background:rgba(255,255,255,0.96);color:#1c1c1e;">' + lab.name + '</span>',
+                html: '<span style="border-left:4px solid #111;background:rgba(255,255,255,0.97);color:#111;font-weight:800;letter-spacing:0.02em;">' + lab.name + '</span>',
                 iconSize: null
             }),
             interactive: false
