@@ -515,6 +515,415 @@ ENRICHERS = [
 ]
 
 
+# --- Kurzbezeichnungen: replace truncated Tatbestand-text snippets as path tiles ---
+
+SNIPPET_VERB_RE = re.compile(
+    r"^(führten|unterließen|benutzten|ließen|fuhren|waren|hatten|stellten|gaben|"
+    r"nahmen|unterhielten|betrieben|setzten|beförderten|blendeten|behoben|bewahrten|"
+    r"brachten|missachteten|sorgten|wiesen|verwendeten|trugen|zogen|ließen)\b",
+    re.I,
+)
+TBNR_LEAF_RE = re.compile(r"^(tbnr\s+\d+|tb-\d+)$", re.I)
+
+
+def is_snippet_label(label: str) -> bool:
+    """True for truncated Tatbestand-text starts used as path tiles (not prägnant)."""
+    if not label:
+        return False
+    lab = label.strip()
+    if "…" in lab or "..." in lab:
+        return True
+    if TBNR_LEAF_RE.match(lab):
+        return True
+    if SNIPPET_VERB_RE.match(lab):
+        return True
+    # Path-gen snippets often start lowercase with a conjugated verb + 2–4 words
+    if lab[:1].islower() and len(lab.split()) >= 2 and re.match(
+        r"^[a-zäöüß]+(ten|eten|elten|anden|iesen|ahren|assen|oben)\b", lab, re.I
+    ):
+        return True
+    return False
+
+
+def tb_text(t: dict) -> str:
+    return ((t.get("text") or "") + " " + (t.get("textDruck") or "")).lower()
+
+
+def role_kurz(text: str) -> tuple[str, str]:
+    """Fahrer/Halter × Gefahrgut/Bus – police-usable role tiles under weights etc."""
+    is_halter = "als halter" in text
+    is_gefahrgut = "gefährlichen gütern" in text or "kennzeichnungspflichtig" in text
+    is_bus = "kraftomnibus" in text and "fahrgästen" in text
+    if is_halter and is_gefahrgut:
+        return "Halter · Gefahrgut", "halter-gefahrgut"
+    if is_halter and is_bus:
+        return "Halter · Bus mit Fahrgästen", "halter-bus"
+    if is_halter:
+        return "Halter", "halter"
+    if is_gefahrgut:
+        return "Gefahrgut", "gefahrgut"
+    if is_bus:
+        return "Bus mit Fahrgästen", "bus-fahrgaeste"
+    return "Fahrer", "fahrer"
+
+
+def kurz_ladung(text: str) -> tuple[str, str]:
+    if "lärm" in text:
+        return "Lärmsicherung", "laermsicherung"
+    if "verkehrssicher zu verstauen" in text or "gegen verrutschen" in text or "herabfallen" in text:
+        return "Ladungssicherung", "ladungssicherung"
+    if "landoder forstwirtschaftliche" in text or "land- oder forstwirtschaftliche" in text:
+        return "Land-/Forst – Überbreite", "land-forst-ueberbreite"
+    if "höher als" in text:
+        return "Überhöhe", "ueberhoehe"
+    if "breiter als" in text:
+        return "Überbreite", "ueberbreite"
+    if "länger als" in text:
+        return "Überlänge", "ueberlaenge"
+    if "nach vorne hinaus" in text:
+        return "Überstehende Ladung (vorne)", "ueberstehend-vorne"
+    if "nach hinten hinaus" in text:
+        return "Überstehende Ladung (hinten)", "ueberstehend-hinten"
+    if "seitlich über die leuchten" in text or "seitlich hinaus" in text:
+        return "Überstehende Ladung (seitlich)", "ueberstehend-seitlich"
+    if "schlecht erkennbare" in text:
+        return "Schlecht erkennbare Gegenstände", "schlecht-erkennbar"
+    if "über 1 m hinausragenden" in text or (
+        "hinausragenden ladung" in text and "sicherungsmittel" in text
+    ):
+        return "Kennzeichnung überstehender Ladung", "kennzeichnung-ueberstehend"
+    if "sicherungsmittel" in text and ("ohne" in text or "unterließen" in text):
+        return "Sicherungsmittel fehlend", "sicherungsmittel-fehlend"
+    if "mit gefährdung" in text or "gefährdung" in text:
+        return "mit Gefährdung", "mit-gefaehrdung"
+    return "Ladung – Sonstiges", "ladung-sonstiges"
+
+
+def kurz_beleuchtung(text: str) -> tuple[str, str]:
+    if "radfahrer" in text:
+        return "Rad – Beleuchtungspflicht", "rad-beleuchtungspflicht"
+    if "verdeckt" in text or "verschmutzt" in text:
+        return "Beleuchtung verdeckt/verschmutzt", "beleuchtung-verdeckt"
+    if "blendeten" in text or "nicht rechtzeitig ab" in text:
+        return "Nicht rechtzeitig abgeblendet", "nicht-abgeblendet"
+    if "begrenzungsleuchten" in text or "standlicht" in text:
+        return "Nur Standlicht", "nur-standlicht"
+    if "fernlicht" in text:
+        return "Fernlicht unzulässig", "fernlicht"
+    if "kraftrad" in text and ("tage" in text or "tagfahr" in text or "abblendlicht" in text):
+        return "Kraftrad – Tagfahrlicht", "kraftrad-tagfahrlicht"
+    if "nebelscheinwerfer" in text:
+        return "Nebelscheinwerfer missbräuchlich", "nebel-scheinwerfer"
+    if "nebelschlussleuchte" in text:
+        return "Nebelschlussleuchte", "nebelschlussleuchte"
+    if "suchscheinwerfer" in text:
+        return "Suchscheinwerfer missbräuchlich", "suchscheinwerfer"
+    if "innerhalb" in text and ("nebel" in text or "schneefall" in text or "regen" in text):
+        return "Tag Innerorts ohne Licht", "tag-innerorts-ohne-licht"
+    if "außerhalb" in text and ("nebel" in text or "schneefall" in text or "regen" in text):
+        return "Tag Außerorts ohne Licht", "tag-ausserorts-ohne-licht"
+    if "unbeleuchtet" in text or "stellten außerhalb" in text:
+        return "Unbeleuchtet abgestellt", "unbeleuchtet-abgestellt"
+    if "beleuchtungseinrichtungen zu benutzen" in text or "vorgeschriebenen beleuchtung" in text:
+        return "Beleuchtungspflicht", "beleuchtungspflicht"
+    return "Beleuchtung – Sonstiges", "beleuchtung-sonstiges"
+
+
+def kurz_hu(text: str) -> tuple[str, str]:
+    if "prüfbuch" in text and "bewahrten" in text:
+        return "Prüfbuch nicht aufbewahrt", "pruefbuch-aufbewahren"
+    if "prüfbuch" in text:
+        return "Prüfbuch fehlend", "pruefbuch"
+    if "nachprüfung" in text:
+        return "Nachprüfung nicht vorgeführt", "nachpruefung"
+    if "fälligen sicherheitsprüfung" in text or "zur fälligen" in text:
+        return "Sicherheitsprüfung überfällig", "sp-ueberfaellig"
+    if "sicherheitsprüfung" in text or "anlage viii" in text:
+        return "Sicherheitsprüfung unterlassen", "sp-unterlassen"
+    if "wiesen den monat" in text or "spätestens zur hauptuntersuchung" in text:
+        return "HU-Monat nicht ausgewiesen", "hu-monat"
+    if "behoben nicht" in text or "festgestellten mängel" in text:
+        return "Mängel nicht behoben", "maengel-nicht-behoben"
+    if "prüfplakette" in text or "prüfmarke" in text:
+        if "verbotswidrig" in text or "verwechslungen" in text:
+            return "Prüfplakette – Verwechslungseinrichtung", "pruefplakette-verwechslung"
+        return "Prüfplakette/Prüfmarke", "pruefplakette"
+    if "betriebsverbot" in text or "beschränkung für den betrieb" in text:
+        return "Betriebsverbot/Beschränkung missachtet", "betriebsverbot"
+    if "hauptuntersuchung" in text or re.search(r"\bhu\b", text):
+        return "HU-Pflicht", "hu-pflicht"
+    return "HU/Mängel – Sonstiges", "hu-sonstiges"
+
+
+def kurz_personen(text: str) -> tuple[str, str]:
+    if "kind" in text and ("sicherung" in text or "ohne jede" in text or "kraftfahrzeugführer" in text):
+        return "Kindersicherung", "kindersicherung"
+    if "trugen" in text and ("helm" in text or "schutzhelm" in text):
+        return "Schutzhelm nicht getragen", "schutzhelm"
+    if "sicherheitsgurt" in text:
+        return "Gurtpflicht", "gurtpflicht"
+    if "rollstuhl" in text:
+        return "Rollstuhl-Rückhalt", "rollstuhl-rueckhalt"
+    if "ladefläche" in text or "laderäumen" in text:
+        return "Personen auf Ladefläche", "personen-ladefaeche"
+    if "mehr personen" in text and "sicherheitsgurten" in text:
+        return "Mehr Personen als Gurte", "mehr-personen-als-gurte"
+    if "fahrrad" in text and "anhänger" in text and "kind" in text:
+        return "Kind im Fahrradanhänger", "kind-fahrradanhaenger"
+    if "fahrrad" in text and "kind" in text:
+        return "Kind auf Fahrrad", "kind-fahrrad"
+    if "fahrrad" in text and ("person" in text or "einsitzigen" in text):
+        return "Person auf Fahrrad", "person-fahrrad"
+    if "kraftrad" in text and "kind" in text:
+        return "Kind auf Kraftrad", "kind-kraftrad"
+    if "kraftrad" in text:
+        return "Person auf Kraftrad", "person-kraftrad"
+    if "zugmaschine" in text:
+        return "Personen auf Zugmaschine", "personen-zugmaschine"
+    if "wohnwagen" in text:
+        return "Personen im Wohnwagen", "personen-wohnwagen"
+    if "schutzhelm" in text:
+        return "Schutzhelm Kind", "schutzhelm-kind"
+    return "Personenbeförderung – Sonstiges", "personen-sonstiges"
+
+
+def kurz_ekf_inbetrieb(text: str) -> tuple[str, str]:
+    if "lichttechnisch" in text:
+        return "Lichttechnik mangelhaft", "ekf-licht"
+    if "schalleinrichtung" in text:
+        return "Schalleinrichtung mangelhaft", "ekf-schall"
+    if "verzöger" in text or "bremse" in text:
+        return "Bremsen/Verzögerung mangelhaft", "ekf-bremse"
+    if "kennzeichen" in text or "versicherungsplakette" in text:
+        return "Kennzeichnung/Plakette", "ekf-kennzeichnung"
+    if "nicht mit" in text:
+        return "Pflichtausrüstung fehlend", "ekf-ausruestung"
+    return "Inbetriebnahme mangelhaft", "ekf-inbetrieb-mangel"
+
+
+def kurz_ablenkung_sonst(text: str) -> tuple[str, str]:
+    if "freihändig" in text:
+        return "Freihändig fahren", "freihändig"
+    if "gesicht verdeckt" in text or "verhüllt" in text:
+        return "Gesicht verdeckt/verhüllt", "gesicht-verdeckt"
+    if "sicht beeinträchtigt" in text:
+        return "Sicht beeinträchtigt", "sicht-beeintraechtigt"
+    if "nicht vorschriftsmäßige" in text:
+        return "Fahrzeug nicht vorschriftsmäßig", "nicht-vorschriftsmaessig"
+    if "ladung/besetzung" in text or "besetzung" in text:
+        return "Ladung/Besetzung unzulässig", "ladung-besetzung"
+    if "verkehrssicherheit" in text and "ladung" in text:
+        return "Ladung gefährdet Verkehrssicherheit", "ladung-vs"
+    if "beleuchtungseinrichtung" in text:
+        return "Beleuchtung an Kfz/Anhänger", "beleuchtung-kfz-anhaenger"
+    if "zogen" in text and "verkehr" in text:
+        return "Nicht aus dem Verkehr gezogen", "nicht-aus-verkehr"
+    if "obwohl" in text:
+        return "Fahren trotz Mangel/Verbot", "fahren-trotz-mangel"
+    return "Sonstige Pflicht", "sonst-pflicht"
+
+
+def kurz_ausruestung(text: str) -> tuple[str, str]:
+    """Gurte-theme leftovers + related equipment duties."""
+    if "kraftrad" in text and "kind" in text:
+        return "Kind auf Kraftrad", "kind-kraftrad"
+    if "sicherheitsgurt" in text or "rückhaltesystem" in text or "rückhalteeinrichtung" in text:
+        if "airbag" in text:
+            return "Kindersitz entgegen Airbag", "kindersitz-airbag"
+        if "nach hinten gerichtet" in text:
+            return "Rückwärts-Kindersitz / Airbag", "rueckwaerts-kindersitz"
+        if "15 monat" in text or "alter von 15" in text:
+            return "Kinderrückhalt bis 15 Monate", "kinderrueckhalt"
+        if "ohne" in text:
+            return "Gurte/Rückhalt fehlend", "gurte-fehlend"
+        return "Gurte/Rückhaltesysteme", "gurte"
+    if "sichtfeld" in text:
+        return "Sichtfeld unzureichend", "sichtfeld"
+    if "feuerlöscher" in text:
+        return "Feuerlöscher", "feuerloescher"
+    if "erste-hilfe" in text or "erste hilfe" in text:
+        return "Erste-Hilfe-Material", "erste-hilfe"
+    if "rollstuhl" in text:
+        return "Rollstuhlstellplatz/-rückhalt", "rollstuhl-platz"
+    return "Ausrüstung – Sonstiges", "ausruestung-sonstiges"
+
+
+def kurz_begrenzer(text: str) -> tuple[str, str]:
+    is_halter = "als halter" in text
+    is_gefahrgut = "gefährlichen gütern" in text or "kennzeichnungspflichtig" in text
+    is_bus = "fahrgästen" in text or "kom mit" in text
+    if "einbauschild" in text:
+        return "Einbauschild nicht vorschriftsmäßig", "einbauschild"
+    if "prüfen zu lassen" in text or ("prüfung" in text and "halter" in text):
+        return "Begrenzer – Prüfung unterlassen", "begrenzer-pruefung"
+    if is_halter and is_gefahrgut:
+        return "Halter · Gefahrgut", "halter-gefahrgut"
+    if is_halter and is_bus:
+        return "Halter · Bus/Gefahrgut", "halter-bus-gefahrgut"
+    if is_halter:
+        return "Halter", "halter"
+    if is_gefahrgut and is_bus:
+        return "Bus/Gefahrgut", "bus-gefahrgut"
+    if is_gefahrgut:
+        return "Gefahrgut", "gefahrgut"
+    if is_bus:
+        return "Bus/Lkw/Zugmaschine", "bus-lkw-zug"
+    return "Geschwindigkeitsbegrenzer", "geschwindigkeitsbegrenzer"
+
+
+def strip_tbnr_segments(pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
+    out_p, out_i = [], []
+    for p, i in zip(pfad, ids):
+        if TBNR_LEAF_RE.match((p or "").strip()) or TBNR_LEAF_RE.match((i or "").strip()):
+            continue
+        if (i or "").startswith("tb-") and re.match(r"tb-\d+$", i or ""):
+            continue
+        out_p.append(p)
+        out_i.append(i)
+    return out_p, out_i
+
+
+def sanitize_kurzbezeichnungen(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
+    """Replace truncated text-start path tiles with prägnante Kurzbezeichnungen.
+
+    Keeps Frage1 Fahrzeug (UI facet) and Frage2 Verstoß intact; only rewrites
+    deeper snippet segments. Counts stay aligned because membership is unchanged.
+    """
+    if not pfad or not ids or len(pfad) != len(ids):
+        return pfad, ids
+
+    pfad, ids = strip_tbnr_segments(pfad, ids)
+    if not pfad:
+        return pfad, ids
+
+    text = tb_text(t)
+    out_p: list[str] = []
+    out_i: list[str] = []
+    i = 0
+    while i < len(pfad):
+        lab, sid = pfad[i], ids[i]
+        parent_ids = out_i
+        parent_labs = out_p
+
+        # Anhängelast / verbotswidriger Anhänger wrongly under Lichttechnische Einrichtungen
+        licht_parent = any(
+            x in parent_ids for x in ("licht-stvzo", "lichttechnische-einrichtungen", "licht")
+        )
+        anhaenger_licht = licht_parent and (
+            "anhängelast" in text
+            or ("anhänger" in text and ("verbotswidrig" in text or "mit einem anhänger" in text))
+        )
+        if (
+            sid in ("sonst-licht", "sonstiges", "licht-stvzo", "lichttechnische-einrichtungen")
+            or lab.lower() in ("sonstiges", "lichttechnische einrichtungen")
+        ) and anhaenger_licht:
+            # replace Licht…[/Sonstiges] with Gewichte/Achslasten › Anhängelast › Rolle
+            while out_i and out_i[-1] in (
+                "licht-stvzo",
+                "lichttechnische-einrichtungen",
+                "licht",
+                "sonst-licht",
+                "sonstiges",
+            ):
+                out_p.pop()
+                out_i.pop()
+            # If current node IS the licht theme itself, don't also keep it
+            out_p.extend(["Gewichte/Achslasten", "Anhängelast"])
+            out_i.extend(["gewichte", "anhaengelast"])
+            i += 1
+            # skip nested Sonstiges if present
+            if i < len(pfad) and (
+                ids[i] in ("sonst-licht", "sonstiges") or pfad[i].lower() == "sonstiges"
+            ):
+                i += 1
+            if i < len(pfad) and is_snippet_label(pfad[i]):
+                i += 1
+            role_l, role_i = role_kurz(text)
+            if "verbotswidrig" in text:
+                role_l, role_i = "Verbotswidrig mitgeführt", "verbotswidrig"
+            out_p.append(role_l)
+            out_i.append(role_i)
+            continue
+
+        # Geschwindigkeitsbegrenzer / Einbauschild texts under Schallzeichen → rename theme
+        if sid in ("schallzeichen",) and (
+            "geschwindigkeitsbegrenzer" in text
+            or "begrenzer" in text
+            or "einbauschild" in text
+        ):
+            out_p.append("Geschwindigkeitsbegrenzer")
+            out_i.append("geschwindigkeitsbegrenzer")
+            i += 1
+            continue
+
+        # Gewichte: collapse „als Fahrer“ + snippet into Rolle
+        if sid == "fahrer" or lab.lower() == "als fahrer":
+            # peek: replace this + optional snippet with role
+            out_p.append("Rolle")  # placeholder, overwrite below
+            out_i.append("rolle")
+            # actually use role label directly instead of intermediate "Rolle"
+            out_p.pop()
+            out_i.pop()
+            role_l, role_i = role_kurz(text)
+            out_p.append(role_l)
+            out_i.append(role_i)
+            i += 1
+            if i < len(pfad) and is_snippet_label(pfad[i]):
+                i += 1  # drop snippet; role already encodes it
+            continue
+
+        if is_snippet_label(lab):
+            # Context-aware Kurzbezeichnung
+            if "ladung" in parent_ids or (parent_labs and parent_labs[-1] == "Ladung"):
+                k_l, k_i = kurz_ladung(text)
+            elif any(x.startswith("beleuchtung") or x == "beleuchtung-stvo" for x in parent_ids):
+                k_l, k_i = kurz_beleuchtung(text)
+            elif "hu-maengel" in parent_ids or any("hu" in x for x in parent_ids):
+                k_l, k_i = kurz_hu(text)
+            elif "personenbefoerderung" in parent_ids:
+                k_l, k_i = kurz_personen(text)
+            elif any("ekf" in x or "inbetriebnahme" in x for x in parent_ids):
+                k_l, k_i = kurz_ekf_inbetrieb(text)
+            elif "gurte" in parent_ids:
+                k_l, k_i = kurz_ausruestung(text)
+            elif "geschwindigkeitsbegrenzer" in parent_ids or "schallzeichen" in parent_ids:
+                k_l, k_i = kurz_begrenzer(text)
+            elif "anhaengelast" in parent_ids or "gewichte" in parent_ids:
+                k_l, k_i = role_kurz(text)
+                if "verbotswidrig" in text:
+                    k_l, k_i = "Verbotswidrig mitgeführt", "verbotswidrig"
+            elif any(
+                x in parent_ids
+                for x in ("sonst-pflicht", "handy-ablenkung", "elektronische-geraete")
+            ) or (parent_labs and "Sonstige Pflicht" in parent_labs[-1]):
+                k_l, k_i = kurz_ablenkung_sonst(text)
+            else:
+                # Generic fallbacks from text
+                if "obwohl" in text and ("mangel" in text or "nicht" in text or "ohne" in text):
+                    k_l, k_i = "Fahren trotz Mangel/Verbot", "fahren-trotz-mangel"
+                elif "unterließen" in text:
+                    k_l, k_i = "Pflicht unterlassen", "pflicht-unterlassen"
+                else:
+                    k_l, k_i = "Sonstiges", "sonstiges"
+            out_p.append(k_l)
+            out_i.append(k_i)
+            i += 1
+            continue
+
+        out_p.append(lab)
+        out_i.append(sid)
+        i += 1
+
+    # Drop redundant identical consecutive segments
+    clean_p, clean_i = [], []
+    for p, sid in zip(out_p, out_i):
+        if clean_i and clean_i[-1] == sid and clean_p[-1] == p:
+            continue
+        clean_p.append(p)
+        clean_i.append(sid)
+    return clean_p, clean_i
+
+
 def normalize_theme_id(tid: str) -> str:
     tid = tid or ""
     if tid in THEME_TO_VERSTOSS:
@@ -656,7 +1065,9 @@ def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
     # 2) subclass enrichers on remapped paths
     for fn in ENRICHERS:
         pfad, ids = fn(t, pfad, ids)
-    # 3) Oberkategorie Verkehrsunfall for all Unfall-TBs
+    # 3) prägnante Kurzbezeichnungen statt Text-Snippet-Kacheln
+    pfad, ids = sanitize_kurzbezeichnungen(t, pfad, ids)
+    # 4) Oberkategorie Verkehrsunfall for all Unfall-TBs
     pfad, ids = wrap_verkehrsunfall(t, pfad, ids)
     return pfad, ids
 
@@ -854,14 +1265,14 @@ def main() -> None:
             "leanGeneratedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fahrzeugFacets": [k for k, _ in FAHRZEUG_ORDER],
             "fahrzeugKategorien": [{"id": k, "label": v} for k, v in FAHRZEUG_ORDER],
-            "pathEnrichment": "fahrzeug-v2+verkehrsunfall+verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
+            "pathEnrichment": "fahrzeug-v2+verkehrsunfall+verstoss-kategorien-v3+kurzbezeichnungen-v1+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
             "verstossKategorien": [{"id": k, "label": v} for k, v in VERSTOSS_ORDER],
             "activeCount": sum(1 for t in out_tbs if t.get("aktiv")),
             "recordCount": len(out_tbs),
         },
         "categories": full.get("categories") or [],
         "auswahlbaum": baum,
-        "auswahlbaumQuelle": "streifenbuddy-fahrzeug-verstoss-v5",
+        "auswahlbaumQuelle": "streifenbuddy-fahrzeug-verstoss-v6-kurzbezeichnungen",
         "tatbestaende": out_tbs,
     }
 
