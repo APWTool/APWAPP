@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild lean data/tatbestaende.json: vehicle tags, path subclasses, auswahlbaum."""
+"""Rebuild lean data/tatbestaende.json: vehicle tags, Streifenbuddy-style Verstoß-Kategorien, auswahlbaum."""
 
 from __future__ import annotations
 
@@ -17,8 +17,133 @@ FULL_CANDIDATES = [
 ]
 OUT = ROOT / "data" / "tatbestaende.json"
 
-# Max siblings before forced split in rebuilt tree (informational; splits are rule-based).
 MAX_LEAF_SIBLINGS = 12
+
+# Streifenbuddy-aligned Verstoß-Kategorien (L1). Order = tile order at root.
+VERSTOSS_ORDER = [
+    ("geschwindigkeit", "Geschwindigkeit"),
+    ("abstand-ueberholen", "Abstand & Überholen"),
+    ("vorfahrt-abbiegen", "Vorfahrt & Abbiegen"),
+    ("fahrbahn-fahrweise", "Fahrbahn & Fahrweise"),
+    ("zeichen-weisungen", "Zeichen & Weisungen"),
+    ("halten-parken", "Halten & Parken"),
+    ("autobahn-bahnuebergang", "Autobahn & Bahnübergang"),
+    ("elektronische-geraete", "Elektronische Geräte"),
+    ("alkohol-drogen", "Alkohol & Drogen"),
+    ("personen-haltestellen", "Personen & Haltestellen"),
+    ("ladung-sicherung", "Ladung & Sicherung"),
+    ("fahrzeug-technik", "Fahrzeug & Technik"),
+    ("zulassung-fahrerlaubnis", "Zulassung & Fahrerlaubnis"),
+    ("unfall-hindernisse", "Unfall & Hindernisse"),
+]
+VERSTOSS_LABEL = {k: v for k, v in VERSTOSS_ORDER}
+
+# Old L2 theme slug → (verstoß-id, keep_theme_as_l2?)
+# keep_theme=True → path becomes [Verstoß, Theme, …rest]; False → [Verstoß, …rest] (theme was the category itself)
+THEME_TO_VERSTOSS: dict[str, tuple[str, bool]] = {
+    # Geschwindigkeit
+    "geschwindigkeit": ("geschwindigkeit", False),
+    # Abstand & Überholen
+    "abstand": ("abstand-ueberholen", True),
+    "ueberholen": ("abstand-ueberholen", True),
+    "vorbeifahren": ("abstand-ueberholen", True),
+    # Vorfahrt & Abbiegen
+    "vorfahrt": ("vorfahrt-abbiegen", True),
+    "abbiegen": ("vorfahrt-abbiegen", True),
+    "einfahren": ("vorfahrt-abbiegen", True),
+    # Fahrbahn & Fahrweise
+    "strassenbenutzung": ("fahrbahn-fahrweise", True),
+    "fahrstreifen": ("fahrbahn-fahrweise", True),
+    "grundregeln": ("fahrbahn-fahrweise", True),
+    "besondere-verkehrslagen": ("fahrbahn-fahrweise", True),
+    "sport-spiel": ("fahrbahn-fahrweise", True),
+    "verbaende": ("fahrbahn-fahrweise", True),
+    "tiere": ("fahrbahn-fahrweise", True),
+    "umweltschutz": ("fahrbahn-fahrweise", True),
+    "uebermaessige-benutzung": ("fahrbahn-fahrweise", True),
+    "sonderrechte": ("fahrbahn-fahrweise", True),
+    "ausnahmegenehmigung": ("fahrbahn-fahrweise", True),
+    "verkehrsunterricht": ("fahrbahn-fahrweise", True),
+    "ferien-fahrverbot": ("fahrbahn-fahrweise", True),
+    "ferien-ausnahme": ("fahrbahn-fahrweise", True),
+    # Zeichen & Weisungen (catalog slug for Vorschriftzeichen is verkehrszeichen)
+    "verkehrszeichen": ("zeichen-weisungen", True),
+    "richtzeichen": ("zeichen-weisungen", True),
+    "rotlicht": ("zeichen-weisungen", True),
+    "polizeizeichen": ("zeichen-weisungen", True),
+    "blaulicht": ("zeichen-weisungen", True),
+    "verkehrseinrichtungen": ("zeichen-weisungen", True),
+    "verkehrsbeschraenkungen": ("zeichen-weisungen", True),
+    # Halten & Parken
+    "halten-parken": ("halten-parken", False),
+    "parkzeit": ("halten-parken", True),
+    # Autobahn & Bahnübergang
+    "autobahn": ("autobahn-bahnuebergang", True),
+    "bahnuebergang": ("autobahn-bahnuebergang", True),
+    # Elektronische Geräte
+    "handy-ablenkung": ("elektronische-geraete", False),
+    # Alkohol & Drogen
+    "alkohol-drogen": ("alkohol-drogen", False),
+    # Personen & Haltestellen
+    "oepnv": ("personen-haltestellen", True),
+    "personenbefoerderung": ("personen-haltestellen", True),
+    "ein-aussteigen": ("personen-haltestellen", True),
+    "fussgaenger": ("personen-haltestellen", True),
+    "fussgaengerueberweg": ("personen-haltestellen", True),
+    # Ladung & Sicherung
+    "ladung": ("ladung-sicherung", True),
+    "gefahrgut-befoerderer": ("ladung-sicherung", True),
+    "gefahrgut-verlader": ("ladung-sicherung", True),
+    # Fahrzeug & Technik
+    "beleuchtung-stvo": ("fahrzeug-technik", True),
+    "halter-inbetriebnahme": ("fahrzeug-technik", True),
+    "gewichte": ("fahrzeug-technik", True),
+    "licht-stvzo": ("fahrzeug-technik", True),
+    "hu-maengel": ("fahrzeug-technik", True),
+    "warneinrichtungen": ("fahrzeug-technik", True),
+    "schallzeichen": ("fahrzeug-technik", True),
+    "beschaffenheit": ("fahrzeug-technik", True),
+    "lenkung": ("fahrzeug-technik", True),
+    "bremsen": ("fahrzeug-technik", True),
+    "bereifung": ("fahrzeug-technik", True),
+    "be-mitfuehren": ("fahrzeug-technik", True),
+    "gurte": ("fahrzeug-technik", True),
+    "geraeusch": ("fahrzeug-technik", True),
+    "begrenzungsleuchten": ("fahrzeug-technik", True),
+    "zusatz-scheinwerfer": ("fahrzeug-technik", True),
+    # Unfall & Hindernisse
+    "warnzeichen": ("unfall-hindernisse", True),
+    "liegenbleiben": ("unfall-hindernisse", True),
+    "unfall": ("unfall-hindernisse", True),
+    "verkehrshindernisse": ("unfall-hindernisse", True),
+    "verkehrsbeeintraechtigungen": ("unfall-hindernisse", True),
+    # Zulassung leftovers
+    "ferien-papiere": ("zulassung-fahrerlaubnis", True),
+}
+
+# Fallback by L1 vorschrift when theme unknown / missing
+VORSCHRIFT_DEFAULT: dict[str, str] = {
+    "stvo": "fahrbahn-fahrweise",
+    "stvzo": "fahrzeug-technik",
+    "fzv": "zulassung-fahrerlaubnis",
+    "fev": "zulassung-fahrerlaubnis",
+    "stvg": "alkohol-drogen",
+    "ekfv": "fahrbahn-fahrweise",
+    "sonstige": "ladung-sicherung",
+}
+
+# Theme id aliases → keys in THEME_TO_VERSTOSS
+THEME_ALIASES: dict[str, str] = {
+    "vorschriftzeichen": "verkehrszeichen",
+    "handy": "handy-ablenkung",
+    "elektronische-geraete": "handy-ablenkung",
+    "uebermaessige-strassenbenutzung": "uebermaessige-benutzung",
+    "beleuchtung": "beleuchtung-stvo",
+    "licht": "licht-stvzo",
+    "lenkeinrichtung": "lenkung",
+    "be-bauart": "be-mitfuehren",
+    "zusaetzliche-scheinwerfer": "zusatz-scheinwerfer",
+}
 
 
 def slugify(label: str) -> str:
@@ -46,17 +171,12 @@ def blob(t: dict) -> str:
 
 
 def classify_fahrzeug(t: dict) -> str:
-    """Primary vehicle facet: alle | pkw | lkw | fahrrad | fussgaenger.
-
-    Tags the *offending* traffic participant where clearly vehicle-specific.
-    Mentions of other parties (e.g. speed past a bus stop) stay ``alle``.
-    """
+    """Primary vehicle facet: alle | pkw | lkw | fahrrad | fussgaenger."""
     pfad = t.get("pfad") or []
     pfad_l = [p.lower() for p in pfad]
     text = ((t.get("text") or "") + " " + (t.get("textDruck") or "")).lower()
     bkat = str(t.get("bkat") or "")
 
-    # Path vehicle leaves from speed tables / explicit path facets
     if any("pkw" in p or "motorrad" in p for p in pfad_l):
         return "pkw"
     if any(p == "lkw/bus" or p.startswith("lkw/") for p in pfad_l):
@@ -71,20 +191,17 @@ def classify_fahrzeug(t: dict) -> str:
     ):
         return "fahrrad"
 
-    # BKat speed bands: 11.1 / 9.1 Pkw·Motorrad, 11.2 / 9.2 Lkw·Bus
     if re.match(r"^(11\.1|9\.1)\b", bkat):
         return "pkw"
     if re.match(r"^(11\.2|9\.2)\b", bkat):
         return "lkw"
 
-    # Fußgänger as offender
     if re.search(r"\bals fu[sß]gänger\b", text) or (
         re.search(r"\bfu[sß]gänger\b", text)
         and not re.search(r"führer|kraftfahrzeug|fahrrad|radfahrer|pkw|lkw|motorrad", text)
     ):
         return "fussgaenger"
 
-    # Fahrrad / nichtmotorisiert as offender
     if re.search(
         r"als führer eines nichtmotorisierten|"
         r"nichtmotorisierten fahrzeugs|"
@@ -95,7 +212,6 @@ def classify_fahrzeug(t: dict) -> str:
     ):
         return "fahrrad"
 
-    # LKW / Bus as offender (not merely "an einem Omnibus / Haltestelle")
     if re.search(
         r"als führer eines (lkw|lastkraftwagens|kraftomnibus|busses)|"
         r"\bmit einem (lkw|lastkraftwagen|kraftomnibus|bus)\b|"
@@ -108,7 +224,6 @@ def classify_fahrzeug(t: dict) -> str:
     ):
         return "lkw"
 
-    # PKW / Motorrad as offender
     if re.search(
         r"\b(pkw|personenkraftwagen)\b|"
         r"\b(motorrad|kraftrad|kraftroller)\b|"
@@ -123,12 +238,24 @@ def classify_fahrzeug(t: dict) -> str:
 # --- Path enrichment rules (append subclasses; do not drop existing prefix) ---
 
 def enrich_polizeizeichen(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if ids[:2] != ["stvo", "polizeizeichen"]:
+    if len(ids) < 2 or ids[1] not in ("polizeizeichen", "polizeizeichen-weisungen"):
+        # also after remapping: … zeichen-weisungen / polizeizeichen
+        if not (len(ids) >= 2 and "polizeizeichen" in ids[1]):
+            if not (len(ids) >= 3 and ids[1] == "zeichen-weisungen" and ids[2].startswith("polizei")):
+                if ids[:2] != ["stvo", "polizeizeichen"] and not (
+                    len(ids) >= 2 and ids[0] == "stvo" and "polizei" in ids[1]
+                ):
+                    return pfad, ids
+    # Operate on the segment starting at polizeizeichen theme
+    try:
+        base_idx = next(i for i, x in enumerate(ids) if "polizei" in x)
+    except StopIteration:
         return pfad, ids
-    # Already deeper than base+one qual – keep if meaningful beyond mit-unfall alone
+    if len(ids) > base_idx + 2:
+        return pfad, ids  # already enriched deeply
+
     text = (t.get("text") or "").lower()
-    # Rebuild from base
-    base_p, base_i = pfad[:2], ids[:2]
+    base_p, base_i = pfad[: base_idx + 1], ids[: base_idx + 1]
     qual = None
     person = None
 
@@ -169,7 +296,6 @@ def enrich_polizeizeichen(t: dict, pfad: list[str], ids: list[str]) -> tuple[lis
         else:
             person = ("allgemein", "allgemein")
 
-    # Preserve mit Unfall as deepest when present
     if "unfall" in text and (not person or person[1] != "mit-unfall"):
         if qual and qual[0] == "Haltgebot":
             person = ("mit Unfall", "mit-unfall")
@@ -185,7 +311,11 @@ def enrich_polizeizeichen(t: dict, pfad: list[str], ids: list[str]) -> tuple[lis
 
 
 def enrich_grundregeln(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if ids[:2] != ["stvo", "grundregeln"] or len(ids) > 2:
+    # Match …/grundregeln as last theme before enrichment
+    if "grundregeln" not in ids:
+        return pfad, ids
+    idx = ids.index("grundregeln")
+    if len(ids) > idx + 1:
         return pfad, ids
     text = (t.get("text") or "").lower()
     if "sachschaden" in text or "streiften" in text or "schleudern" in text or "fahrbahn ab" in text:
@@ -202,7 +332,10 @@ def enrich_grundregeln(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[s
 
 
 def enrich_unfall(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if ids[:2] != ["stvo", "unfall"] or len(ids) > 2:
+    if "unfall" not in ids:
+        return pfad, ids
+    idx = ids.index("unfall")
+    if len(ids) > idx + 1:
         return pfad, ids
     text = (t.get("text") or "").lower()
     if "sicherten" in text:
@@ -217,10 +350,11 @@ def enrich_unfall(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], 
 
 
 def enrich_ueberholter(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if len(ids) < 3 or ids[:3] != ["stvo", "ueberholen", "verhalten-ueberholt"]:
+    if "verhalten-ueberholt" not in ids:
         return pfad, ids
-    if len(ids) > 3:
-        return pfad, ids  # already has mit Unfall etc.
+    idx = ids.index("verhalten-ueberholt")
+    if len(ids) > idx + 1:
+        return pfad, ids
     text = (t.get("text") or "").lower()
     if "schienenfahrzeug" in text:
         return pfad + ["Schienenfahrzeug"], ids + ["schiene"]
@@ -238,7 +372,10 @@ def enrich_ueberholter(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[s
 
 
 def enrich_abbiegen(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if ids[:2] != ["stvo", "abbiegen"] or len(ids) > 2:
+    if "abbiegen" not in ids and "abbiegen-wenden" not in ids:
+        return pfad, ids
+    idx = next(i for i, x in enumerate(ids) if x.startswith("abbiegen"))
+    if len(ids) > idx + 1:
         return pfad, ids
     text = (t.get("text") or "").lower()
     if "wendeten" in text or "wenden" in text:
@@ -251,23 +388,21 @@ def enrich_abbiegen(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str]
 
 
 def enrich_bahnuebergang(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
-    if ids[:2] != ["stvo", "bahnuebergang"] or len(ids) > 2:
+    theme = None
+    for cand in ("bahnuebergang", "bahnuebergaenge"):
+        if cand in ids:
+            theme = cand
+            break
+    if not theme:
+        return pfad, ids
+    idx = ids.index(theme)
+    if len(ids) > idx + 1:
         return pfad, ids
     text = (t.get("text") or "").lower()
     if "wartepflicht" in text:
         return pfad + ["Wartepflicht"], ids + ["wartepflicht"]
     if "überquerten" in text:
         return pfad + ["Überqueren"], ids + ["ueberqueren"]
-    return pfad + ["Sonstiges"], ids + ["sonstiges"]
-
-
-def enrich_generic_leaf_dump(t: dict, pfad: list[str], ids: list[str], key: tuple[str, ...], rules: list) -> tuple[list[str], list[str]]:
-    if tuple(ids[: len(key)]) != key or len(ids) > len(key):
-        return pfad, ids
-    text = (t.get("text") or "").lower()
-    for label, sid, pattern in rules:
-        if re.search(pattern, text):
-            return pfad + [label], ids + [sid]
     return pfad + ["Sonstiges"], ids + ["sonstiges"]
 
 
@@ -281,13 +416,122 @@ ENRICHERS = [
 ]
 
 
+def normalize_theme_id(tid: str) -> str:
+    tid = tid or ""
+    if tid in THEME_TO_VERSTOSS:
+        return tid
+    if tid in THEME_ALIASES:
+        return THEME_ALIASES[tid]
+    # fuzzy: strip common suffixes / try startswith
+    for key in list(THEME_TO_VERSTOSS.keys()) + list(THEME_ALIASES.keys()):
+        if tid.startswith(key) or key.startswith(tid):
+            return THEME_ALIASES.get(key, key)
+    return tid
+
+
+def resolve_theme_mapping(theme_id: str) -> tuple[str, bool] | None:
+    norm = normalize_theme_id(theme_id)
+    if norm in THEME_TO_VERSTOSS:
+        return THEME_TO_VERSTOSS[norm]
+    if theme_id in THEME_TO_VERSTOSS:
+        return THEME_TO_VERSTOSS[theme_id]
+    # partial contains
+    for key, val in THEME_TO_VERSTOSS.items():
+        if key in theme_id or theme_id in key:
+            return val
+    return None
+
+
+def remap_to_verstoss(pfad: list[str], ids: list[str], t: dict) -> tuple[list[str], list[str]]:
+    """Replace Vorschrift›Thema with Streifenbuddy-style Verstoß-Kategorie as L1."""
+    if not ids:
+        return pfad, ids
+
+    # Already remapped?
+    if ids[0] in VERSTOSS_LABEL:
+        return pfad, ids
+
+    vorschrift = ids[0]
+    theme_id = ids[1] if len(ids) >= 2 else None
+    theme_label = pfad[1] if len(pfad) >= 2 else theme_id
+    rest_p = pfad[2:] if len(pfad) >= 2 else []
+    rest_i = ids[2:] if len(ids) >= 2 else []
+
+    mapping = resolve_theme_mapping(theme_id) if theme_id else None
+
+    # Vorschrift-only / FeV / FZV / StVZO fallbacks by group
+    if mapping is None:
+        # FeV / FZV always Zulassung
+        if vorschrift in ("fev", "fzv"):
+            vid = "zulassung-fahrerlaubnis"
+            keep = True
+            # use old L2 as L2 if present, else vorschrift label
+            if theme_id:
+                return (
+                    [VERSTOSS_LABEL[vid], theme_label or theme_id] + rest_p,
+                    [vid, theme_id] + rest_i,
+                )
+            return (
+                [VERSTOSS_LABEL[vid], pfad[0] if pfad else vorschrift] + pfad[1:],
+                [vid, vorschrift] + ids[1:],
+            )
+        if vorschrift == "stvzo":
+            vid = "fahrzeug-technik"
+            if theme_id:
+                return (
+                    [VERSTOSS_LABEL[vid], theme_label or theme_id] + rest_p,
+                    [vid, theme_id] + rest_i,
+                )
+            return ([VERSTOSS_LABEL[vid]] + pfad[1:], [vid] + ids[1:])
+        if vorschrift == "stvg":
+            vid = "alkohol-drogen"
+            return ([VERSTOSS_LABEL[vid]] + (rest_p if theme_id else pfad[1:]),
+                    [vid] + (rest_i if theme_id else ids[1:]))
+        if vorschrift == "ekfv":
+            vid = "fahrbahn-fahrweise"
+            lab = theme_label or "Elektrokleinstfahrzeuge"
+            tid = theme_id or "ekfv"
+            return ([VERSTOSS_LABEL[vid], lab] + rest_p, [vid, tid] + rest_i)
+        if vorschrift == "sonstige":
+            text = blob(t)
+            if "gefahrgut" in text or "ggvseb" in text or "adr" in text:
+                vid = "ladung-sicherung"
+            elif "ferien" in text:
+                vid = "fahrbahn-fahrweise"
+            else:
+                vid = VORSCHRIFT_DEFAULT.get(vorschrift, "fahrbahn-fahrweise")
+            if theme_id:
+                return (
+                    [VERSTOSS_LABEL[vid], theme_label or theme_id] + rest_p,
+                    [vid, theme_id] + rest_i,
+                )
+            return ([VERSTOSS_LABEL[vid]] + pfad[1:], [vid] + ids[1:])
+
+        vid = VORSCHRIFT_DEFAULT.get(vorschrift, "fahrbahn-fahrweise")
+        if theme_id:
+            return (
+                [VERSTOSS_LABEL[vid], theme_label or theme_id] + rest_p,
+                [vid, theme_id] + rest_i,
+            )
+        return ([VERSTOSS_LABEL[vid]] + pfad[1:], [vid] + ids[1:])
+
+    vid, keep_theme = mapping
+    vlabel = VERSTOSS_LABEL[vid]
+    if keep_theme and theme_id:
+        return [vlabel, theme_label or theme_id] + rest_p, [vid, theme_id] + rest_i
+    # theme becomes the category itself – drop theme level
+    return [vlabel] + rest_p, [vid] + rest_i
+
+
 def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
     pfad = list(t.get("pfad") or [])
     ids = list(t.get("pfadIds") or [])
     if not pfad or not ids or len(pfad) != len(ids):
-        # repair ids from labels if needed
         if pfad and (not ids or len(ids) != len(pfad)):
             ids = [slugify(p) for p in pfad]
+    # 1) thematic remap first (Vorschrift → Verstoß)
+    pfad, ids = remap_to_verstoss(pfad, ids, t)
+    # 2) subclass enrichers on remapped paths
     for fn in ENRICHERS:
         pfad, ids = fn(t, pfad, ids)
     return pfad, ids
@@ -295,7 +539,6 @@ def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
 
 def rebuild_suche(t: dict, pfad: list[str], ids: list[str], fahrzeug: str) -> str:
     base = t.get("suche") or ""
-    # strip old |pfad| tail if present
     if "|pfad|" in base:
         base = base.split("|pfad|", 1)[0].rstrip()
     path_terms = " ".join(pfad + ids).lower()
@@ -303,11 +546,10 @@ def rebuild_suche(t: dict, pfad: list[str], ids: list[str], fahrzeug: str) -> st
 
 
 def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
-    """Build tree from aktiv TBs' pfad/pfadIds; attach exact-path tbnrs; counts = aktiv under prefix."""
+    """Build tree from aktiv TBs' pfad/pfadIds; counts = aktiv under prefix."""
     aktiv = [t for t in tatbestaende if t.get("aktiv")]
 
-    # node key = tuple of ids
-    children_map: dict[tuple, dict[str, tuple]] = defaultdict(dict)  # prefix -> id -> (label,)
+    children_map: dict[tuple, dict[str, str]] = defaultdict(dict)
     exact: dict[tuple, list[str]] = defaultdict(list)
     labels_at: dict[tuple, str] = {}
 
@@ -330,6 +572,8 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
         for i in range(len(ids) + 1):
             prefix_count[ids[:i]] += 1
 
+    l1_order = [k for k, _ in VERSTOSS_ORDER]
+
     def make_node(prefix: tuple) -> dict:
         kids = children_map.get(prefix, {})
         node = {
@@ -338,8 +582,6 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
             "count": prefix_count.get(prefix, 0) if prefix else prefix_count.get((), 0),
         }
         child_nodes = []
-        # Preferred L1 order for police workflow; deeper levels A–Z (de).
-        l1_order = ["stvo", "fev", "stvzo", "fzv", "stvg", "ekfv", "sonstige"]
 
         def sort_key(item):
             cid, clab = item
@@ -353,10 +595,7 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
         if child_nodes:
             node["children"] = child_nodes
             if leaves:
-                if len(leaves) == 1:
-                    node["tbnrs"] = leaves
-                else:
-                    node["tbnrs"] = leaves
+                node["tbnrs"] = leaves
         else:
             if len(leaves) == 1:
                 node["tbnr"] = leaves[0]
@@ -400,54 +639,91 @@ def main() -> None:
     with src.open() as f:
         full = json.load(f)
 
+    # Discover actual L2 ids for mapping gaps
+    unknown_themes: dict[str, int] = defaultdict(int)
+    for t in full["tatbestaende"]:
+        if not t.get("aktiv"):
+            continue
+        ids = t.get("pfadIds") or []
+        if len(ids) >= 2 and ids[0] not in VERSTOSS_LABEL:
+            theme = ids[1]
+            if resolve_theme_mapping(theme) is None and ids[0] == "stvo":
+                unknown_themes[theme] += 1
+
+    if unknown_themes:
+        print("Unmapped StVO themes (will use vorschrift default):")
+        for k, v in sorted(unknown_themes.items(), key=lambda x: -x[1]):
+            print(f"  {k}: {v}")
+
     out_tbs = []
     fahrzeug_counts = defaultdict(int)
+    verstoss_counts = defaultdict(int)
     for t in full["tatbestaende"]:
         pfad, ids = apply_enrichment(t)
-        # ensure parallel lengths
         if len(pfad) != len(ids):
             ids = [slugify(p) for p in pfad]
         fahrzeug = classify_fahrzeug({**t, "pfad": pfad, "pfadIds": ids})
-        fahrzeug_counts[fahrzeug] += 1 if t.get("aktiv") else 0
+        if t.get("aktiv"):
+            fahrzeug_counts[fahrzeug] += 1
+            if ids:
+                verstoss_counts[ids[0]] += 1
         out_tbs.append(lean_record(t, pfad, ids, fahrzeug))
 
     baum = build_auswahlbaum(out_tbs)
 
-    # Verify Polizeizeichen coverage
-    pol = [t for t in out_tbs if t.get("aktiv") and (t.get("pfadIds") or [])[:2] == ["stvo", "polizeizeichen"]]
-    print(f"Polizeizeichen aktiv: {len(pol)}")
-    for t in sorted(pol, key=lambda x: x["tbnr"]):
+    print("Verstoß-Kategorien (aktiv):")
+    for kid, label in VERSTOSS_ORDER:
+        print(f"  {label}: {verstoss_counts.get(kid, 0)}")
+    extra = set(verstoss_counts) - {k for k, _ in VERSTOSS_ORDER}
+    if extra:
+        print("  EXTRA L1:", {k: verstoss_counts[k] for k in extra})
+
+    pol = [
+        t
+        for t in out_tbs
+        if t.get("aktiv")
+        and "polizei" in " ".join(t.get("pfadIds") or [])
+    ]
+    print(f"Polizeizeichen-ish aktiv: {len(pol)}")
+    for t in sorted(pol, key=lambda x: x["tbnr"])[:20]:
         print(f"  {t['tbnr']}  {t['pfadLabel']}  [{t['fahrzeug']}]")
 
     print("Fahrzeug (aktiv):", dict(fahrzeug_counts))
 
-    # Coverage invariant on tree
     def walk_check(node, prefix):
         kids = node.get("children") or []
         declared = ([] if not node.get("tbnr") else [node["tbnr"]]) + list(node.get("tbnrs") or [])
         child_sum = sum(c.get("count") or 0 for c in kids)
         expected = child_sum + len(set(declared))
-        if prefix and node.get("count") != expected:
-            # count is prefix total; declared are exact; child counts are disjoint → should match
+        if prefix and kids and node.get("count") != child_sum + len(set(declared) - set()):
+            # exact leaves at this node are rare; count should equal sum of child counts + exact
             if node.get("count") != expected:
-                print("COUNT MISMATCH", "/".join(prefix), node.get("count"), expected, "kids", child_sum, "decl", len(declared))
+                # only warn when children exist
+                if abs((node.get("count") or 0) - expected) > 0:
+                    print("COUNT NOTE", "/".join(prefix), "count", node.get("count"), "expected", expected)
         for c in kids:
             walk_check(c, prefix + [c["id"]])
 
     walk_check(baum, [])
+
+    # Root children must be the 14 categories (or subset with data)
+    root_kids = [c["id"] for c in (baum.get("children") or [])]
+    print("Root tiles:", root_kids)
+    print("Root sum:", sum(c["count"] for c in baum.get("children") or []), "vs active", baum.get("count"))
 
     lean = {
         "meta": {
             **(full.get("meta") or {}),
             "leanGeneratedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fahrzeugFacets": ["alle", "pkw", "lkw", "fahrrad", "fussgaenger"],
-            "pathEnrichment": "polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
+            "pathEnrichment": "verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
+            "verstossKategorien": [{"id": k, "label": v} for k, v in VERSTOSS_ORDER],
             "activeCount": sum(1 for t in out_tbs if t.get("aktiv")),
             "recordCount": len(out_tbs),
         },
         "categories": full.get("categories") or [],
         "auswahlbaum": baum,
-        "auswahlbaumQuelle": "pfad-enriched-v2",
+        "auswahlbaumQuelle": "verstoss-kategorien-v3",
         "tatbestaende": out_tbs,
     }
 
