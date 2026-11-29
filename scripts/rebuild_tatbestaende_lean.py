@@ -19,8 +19,11 @@ OUT = ROOT / "data" / "tatbestaende.json"
 
 MAX_LEAF_SIBLINGS = 12
 
-# Streifenbuddy-aligned Verstoß-Kategorien (L1). Order = tile order at root.
+# Streifenbuddy-aligned Verstoß-Kategorien (L1) plus Oberkategorie Verkehrsunfall.
+# Order = tile order at root. Verkehrsunfall gathers all TBs whose text involves Unfall;
+# under it, drill-down continues via the same Verstoß-Kategorien as L2.
 VERSTOSS_ORDER = [
+    ("verkehrsunfall", "Verkehrsunfall"),
     ("geschwindigkeit", "Geschwindigkeit"),
     ("abstand-ueberholen", "Abstand & Überholen"),
     ("vorfahrt-abbiegen", "Vorfahrt & Abbiegen"),
@@ -37,6 +40,8 @@ VERSTOSS_ORDER = [
     ("unfall-hindernisse", "Unfall & Hindernisse"),
 ]
 VERSTOSS_LABEL = {k: v for k, v in VERSTOSS_ORDER}
+VERKEHRSUNFALL_ID = "verkehrsunfall"
+VERKEHRSUNFALL_LABEL = "Verkehrsunfall"
 
 # Old L2 theme slug → (verstoß-id, keep_theme_as_l2?)
 # keep_theme=True → path becomes [Verstoß, Theme, …rest]; False → [Verstoß, …rest] (theme was the category itself)
@@ -523,6 +528,29 @@ def remap_to_verstoss(pfad: list[str], ids: list[str], t: dict) -> tuple[list[st
     return [vlabel] + rest_p, [vid] + rest_i
 
 
+def involves_unfall(t: dict) -> bool:
+    """True when the Tatbestand text refers to an Unfall (VU / mit Unfall / § 34 …)."""
+    text = ((t.get("text") or "") + " " + (t.get("textDruck") or "")).lower()
+    return "unfall" in text
+
+
+def wrap_verkehrsunfall(t: dict, pfad: list[str], ids: list[str]) -> tuple[list[str], list[str]]:
+    """Move Unfall-TBs under L1 Verkehrsunfall; keep Verstoß path as finer drill-down.
+
+    Trailing ``mit Unfall`` is dropped (already implied by the Oberkategorie).
+    """
+    if not involves_unfall(t):
+        return pfad, ids
+    if ids and ids[0] == VERKEHRSUNFALL_ID:
+        return pfad, ids
+    if ids and ids[-1] == "mit-unfall":
+        pfad = pfad[:-1]
+        ids = ids[:-1]
+    if not pfad or not ids:
+        return [VERKEHRSUNFALL_LABEL], [VERKEHRSUNFALL_ID]
+    return [VERKEHRSUNFALL_LABEL] + list(pfad), [VERKEHRSUNFALL_ID] + list(ids)
+
+
 def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
     pfad = list(t.get("pfad") or [])
     ids = list(t.get("pfadIds") or [])
@@ -534,6 +562,8 @@ def apply_enrichment(t: dict) -> tuple[list[str], list[str]]:
     # 2) subclass enrichers on remapped paths
     for fn in ENRICHERS:
         pfad, ids = fn(t, pfad, ids)
+    # 3) Oberkategorie Verkehrsunfall for all Unfall-TBs
+    pfad, ids = wrap_verkehrsunfall(t, pfad, ids)
     return pfad, ids
 
 
@@ -573,6 +603,8 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
             prefix_count[ids[:i]] += 1
 
     l1_order = [k for k, _ in VERSTOSS_ORDER]
+    # Under Verkehrsunfall, next tiles are the same Verstoß-Kategorien → keep that order.
+    verstoss_only_order = [k for k, _ in VERSTOSS_ORDER if k != VERKEHRSUNFALL_ID]
 
     def make_node(prefix: tuple) -> dict:
         kids = children_map.get(prefix, {})
@@ -587,6 +619,8 @@ def build_auswahlbaum(tatbestaende: list[dict]) -> dict:
             cid, clab = item
             if not prefix and cid in l1_order:
                 return (0, l1_order.index(cid), clab.lower())
+            if prefix == (VERKEHRSUNFALL_ID,) and cid in verstoss_only_order:
+                return (0, verstoss_only_order.index(cid), clab.lower())
             return (1, clab.lower(), cid)
 
         for cid, clab in sorted(kids.items(), key=sort_key):
@@ -716,14 +750,14 @@ def main() -> None:
             **(full.get("meta") or {}),
             "leanGeneratedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "fahrzeugFacets": ["alle", "pkw", "lkw", "fahrrad", "fussgaenger"],
-            "pathEnrichment": "verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
+            "pathEnrichment": "verkehrsunfall+verstoss-kategorien-v3+polizeizeichen+grundregeln+unfall+ueberholter+abbiegen+bahnuebergang",
             "verstossKategorien": [{"id": k, "label": v} for k, v in VERSTOSS_ORDER],
             "activeCount": sum(1 for t in out_tbs if t.get("aktiv")),
             "recordCount": len(out_tbs),
         },
         "categories": full.get("categories") or [],
         "auswahlbaum": baum,
-        "auswahlbaumQuelle": "verstoss-kategorien-v3",
+        "auswahlbaumQuelle": "verstoss-kategorien-v4-verkehrsunfall",
         "tatbestaende": out_tbs,
     }
 
