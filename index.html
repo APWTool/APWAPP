@@ -606,9 +606,16 @@ td a { text-decoration: none; color: var(--accent); font-weight: 600; }
     display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 2px 0 14px;
     padding: 4px; border: none; border-radius: 14px; overflow: hidden; background: var(--bg-fill);
 }
+.fahndung-seg.fahndung-seg--3 {
+    grid-template-columns: 1fr 1fr 1fr;
+}
 .fahndung-seg button {
     margin: 0; border: none; border-radius: 11px; background: transparent; color: var(--text-main);
-    font-weight: 650; padding: 12px 8px; font-size: 0.92em; min-height: 44px;
+    font-weight: 650; padding: 10px 4px; font-size: 0.78em; min-height: 44px; line-height: 1.15;
+    white-space: nowrap;
+}
+@media (max-width: 420px) {
+    .fahndung-seg button { font-size: 0.7em; padding: 10px 2px; }
 }
 .fahndung-seg button.active { background: var(--bg-card); color: var(--text-main); box-shadow: var(--shadow-sm); }
 [data-theme="dark"] .fahndung-seg button.active { background: var(--bg-elevated); }
@@ -1057,10 +1064,15 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
                 <label for="fahndung-map-radius"><span id="fahndung-map-radius-title">Radius</span><span id="fahndung-map-radius-label">500 m</span></label>
                 <input type="range" id="fahndung-map-radius" min="100" max="5000" step="50" value="500" oninput="setzeFahndungRadius(this.value)">
             </div>
+            <div id="fahndung-map-pos-row" class="fahndung-map-toolbar" style="display:none;">
+                <span class="setting-label">Mittelpunkt setzen</span>
+                <button type="button" class="toggle-switch" id="toggle-fahndungPosSetzen" onclick="toggleFahndungPosSetzen()" aria-pressed="false">Off</button>
+            </div>
             <div class="fahndung-map-toolbar">
                 <span class="setting-label">Mehrfachzuweisung</span>
                 <button type="button" class="toggle-switch" id="toggle-fahndungMehrfachMap" onclick="toggleFahndungMehrfach()" aria-pressed="false">Off</button>
             </div>
+            <p id="fahndung-strassen-hinweis" class="fahndung-map-hint" style="display:none;">Bereiche folgen Hauptstraßen (BAB / B / L) als Grenzen.</p>
             <p id="fahndung-map-hint" class="fahndung-map-hint">EM antippen, dann Bereich wählen – oder per Drag &amp; Drop zuordnen.</p>
             <div class="fahndung-section-title">Verfügbare EM</div>
             <div id="fahndung-map-em-pool" class="fahndung-em-pool"></div>
@@ -1233,9 +1245,10 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
 
 <div class="card" id="page-fahndung" style="display:none;">
     <h2>Fahndungshilfe</h2>
-    <div class="fahndung-seg" role="tablist" aria-label="Fahndungsmodus">
+    <div class="fahndung-seg fahndung-seg--3" role="tablist" aria-label="Fahndungsmodus">
         <button type="button" id="fahndung-tab-stadt" class="active" onclick="wechsleFahndungModus('stadt')">Stadt</button>
         <button type="button" id="fahndung-tab-bab" onclick="wechsleFahndungModus('bab')">BAB</button>
+        <button type="button" id="fahndung-tab-karte" onclick="wechsleFahndungModus('karte')">Auf Karte wählen</button>
     </div>
 
     <div id="fahndung-block-stadt" class="fahndung-block fahndung-section">
@@ -1255,6 +1268,13 @@ try { if (localStorage.getItem('schriftGross') === '1') document.documentElement
                 <tbody id="fahndung-liste"></tbody>
             </table>
         </div>
+    </div>
+
+    <div id="fahndung-block-karte" class="fahndung-block fahndung-section versteckt">
+        <div class="fahndung-section-title">Standort</div>
+        <p class="fahndung-map-hint" style="margin-top:0;">Karte am aktuellen GPS-Standort öffnen, Radius setzen, danach EM zuordnen. Mittelpunkt auf der Karte verschiebbar.</p>
+        <div id="fahndung-karte-meta" class="fahndung-meta" style="display:none;"></div>
+        <button type="button" class="fahndung-cta" id="fahndung-gps-btn" onclick="starteFahndungKarteModus()">📍 GPS-Standort verwenden</button>
     </div>
 
     <div id="fahndung-em-block" class="fahndung-section" style="display:none;">
@@ -1488,6 +1508,12 @@ let fahndungDragEm = null;
 let fahndungSelectedEm = null;
 let fahndungMehrfach = false;
 let fahndungFitOnce = true;
+let fahndungPosSetzen = false;
+let fahndungMapClickHandler = null;
+let fahndungCenterMarker = null;
+let fahndungGrenzLinien = [];
+let fahndungGrenzLabels = [];
+let fahndungStrassenModusAktiv = false;
 const FAHNDUNG_FARBEN = ["#007BFF", "#28a745", "#dc3545", "#fd7e14", "#6f42c1", "#20c997", "#e83e8c", "#6c757d"];
 if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
    document.documentElement.setAttribute("data-theme", "dark");
@@ -5915,7 +5941,10 @@ function closeMap() {
     document.getElementById('fahndung-map-controls').style.display = 'none';
     document.querySelector('.center-pin').style.display = '';
     entferneDistanzKartenHandler();
+    entferneFahndungMapClickHandler();
     entferneFahndungKartenLayer();
+    fahndungCenterMarker = null;
+    fahndungPosSetzen = false;
     mapMode = 'NK';
     if (warFahndung) showPage('page-fahndung');
 }
@@ -7412,18 +7441,31 @@ function openFahndungshilfe() {
 }
 
 function wechsleFahndungModus(modus) {
-    fahndungModus = modus === 'bab' ? 'bab' : 'stadt';
+    if (modus === 'bab') fahndungModus = 'bab';
+    else if (modus === 'karte') fahndungModus = 'karte';
+    else fahndungModus = 'stadt';
     let stadt = document.getElementById('fahndung-block-stadt');
     let bab = document.getElementById('fahndung-block-bab');
+    let karte = document.getElementById('fahndung-block-karte');
     if (stadt) stadt.classList.toggle('versteckt', fahndungModus !== 'stadt');
     if (bab) bab.classList.toggle('versteckt', fahndungModus !== 'bab');
+    if (karte) karte.classList.toggle('versteckt', fahndungModus !== 'karte');
     let tabStadt = document.getElementById('fahndung-tab-stadt');
     let tabBab = document.getElementById('fahndung-tab-bab');
+    let tabKarte = document.getElementById('fahndung-tab-karte');
     if (tabStadt) tabStadt.classList.toggle('active', fahndungModus === 'stadt');
     if (tabBab) tabBab.classList.toggle('active', fahndungModus === 'bab');
+    if (tabKarte) tabKarte.classList.toggle('active', fahndungModus === 'karte');
     if (fahndungModus === 'bab') {
         initFahndungBabDropdown();
         onFahndungBabWechsel();
+    }
+    if (fahndungModus === 'karte') {
+        aktualisiereFahndungKarteMeta();
+        // Bereits bekannte GPS-Position übernehmen
+        if ((!fahndungCenter || fahndungCenter.length !== 2) && letzteLat && letzteLon) {
+            setzeFahndungKartenCenter([letzteLon, letzteLat], 'Letzter GPS-Standort');
+        }
     }
     aktualisiereFahndungEmBlock();
 }
@@ -7458,8 +7500,11 @@ function aktualisiereFahndungEmBlock() {
     let block = document.getElementById('fahndung-em-block');
     if (!block) return;
     let bereit = false;
-    if (fahndungModus === 'stadt') bereit = !!(fahndungCenter && fahndungCenter.length === 2);
-    else bereit = !!(fahndungBab && fahndungKm > 0 && !isNaN(fahndungKm));
+    if (fahndungModus === 'stadt' || fahndungModus === 'karte') {
+        bereit = !!(fahndungCenter && fahndungCenter.length === 2);
+    } else {
+        bereit = !!(fahndungBab && fahndungKm > 0 && !isNaN(fahndungKm));
+    }
     block.style.display = bereit ? 'block' : 'none';
     let formRow = document.getElementById('fahndung-page-form-row');
     if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'grid';
@@ -7467,6 +7512,117 @@ function aktualisiereFahndungEmBlock() {
     let span = document.getElementById('fahndung-radius-label');
     if (title) title.textContent = fahndungModus === 'bab' ? 'Streckenabschnitt' : 'Fahndungsradius';
     if (span) span.textContent = formatiereFahndungRadiusLabel(fahndungRadiusM);
+    let cta = document.querySelector('#fahndung-em-block .fahndung-cta');
+    if (cta) {
+        cta.textContent = fahndungModus === 'karte'
+            ? '🗺️ Karte öffnen & Radius setzen'
+            : '🗺️ Fahndungsbereich auf Karte';
+    }
+}
+
+function aktualisiereFahndungKarteMeta() {
+    let meta = document.getElementById('fahndung-karte-meta');
+    if (!meta) return;
+    if (fahndungCenter && fahndungCenter.length === 2) {
+        meta.style.display = 'block';
+        let label = fahndungAdresseLabel || (fahndungCenter[1].toFixed(5) + ', ' + fahndungCenter[0].toFixed(5));
+        meta.textContent = '📍 ' + label;
+    } else if (letzteLat && letzteLon) {
+        meta.style.display = 'block';
+        meta.textContent = '📍 Letzter GPS: ' + letzteLat.toFixed(5) + ', ' + letzteLon.toFixed(5);
+    } else {
+        meta.style.display = 'none';
+        meta.textContent = '';
+    }
+}
+
+function setzeFahndungKartenCenter(coords, label) {
+    if (!coords || coords.length !== 2 || isNaN(coords[0]) || isNaN(coords[1])) return;
+    fahndungCenter = [Number(coords[0]), Number(coords[1])];
+    fahndungAdresseLabel = label || (fahndungCenter[1].toFixed(5) + ', ' + fahndungCenter[0].toFixed(5));
+    aktualisiereFahndungKarteMeta();
+    aktualisiereFahndungEmBlock();
+    if (mapMode === 'FAHNDUNG') {
+        fahndungFitOnce = true;
+        zeichneFahndungBereich();
+    }
+}
+
+function holeFahndungGpsPosition() {
+    return new Promise((resolve, reject) => {
+        if (letzteLat && letzteLon) {
+            resolve({ coords: [letzteLon, letzteLat], label: 'Letzter GPS-Standort', fromCache: true });
+            return;
+        }
+        if (!navigator.geolocation) {
+            reject(new Error('GPS wird auf diesem Gerät nicht unterstützt.'));
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            pos => {
+                letzteLat = pos.coords.latitude;
+                letzteLon = pos.coords.longitude;
+                letzteAcc = pos.coords.accuracy || 0;
+                resolve({
+                    coords: [letzteLon, letzteLat],
+                    label: 'GPS (±' + Math.round(letzteAcc) + ' m)',
+                    fromCache: false
+                });
+            },
+            err => {
+                let msg = 'GPS-Position konnte nicht ermittelt werden.';
+                if (err && err.code === 1) msg = 'GPS-Zugriff verweigert. Bitte Standortfreigabe erlauben.';
+                else if (err && err.code === 3) msg = 'GPS-Timeout – bitte erneut versuchen.';
+                reject(new Error(msg));
+            },
+            { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }
+        );
+    });
+}
+
+async function starteFahndungKarteModus() {
+    let btn = document.getElementById('fahndung-gps-btn');
+    let meta = document.getElementById('fahndung-karte-meta');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ GPS wird ermittelt…'; }
+    if (meta) { meta.style.display = 'block'; meta.textContent = '⏳ Warte auf GPS…'; }
+    try {
+        let pos = await holeFahndungGpsPosition();
+        setzeFahndungKartenCenter(pos.coords, pos.label);
+        if (btn) { btn.disabled = false; btn.textContent = '📍 GPS-Standort aktualisieren'; }
+        // Direkt Karte öffnen, damit Radius dort gesetzt werden kann
+        oeffneFahndungKarte();
+    } catch (e) {
+        if (btn) { btn.disabled = false; btn.textContent = '📍 GPS-Standort verwenden'; }
+        if (meta) { meta.style.display = 'block'; meta.textContent = '❌ ' + (e.message || e); }
+        alert(e.message || String(e));
+    }
+}
+
+function toggleFahndungPosSetzen() {
+    fahndungPosSetzen = !fahndungPosSetzen;
+    setToggleState('toggle-fahndungPosSetzen', fahndungPosSetzen);
+    aktualisiereFahndungMapHint();
+}
+
+function entferneFahndungMapClickHandler() {
+    if (fahndungMapClickHandler && map) {
+        try { map.off('click', fahndungMapClickHandler); } catch (e) {}
+    }
+    fahndungMapClickHandler = null;
+}
+
+function bindeFahndungMapClickHandler() {
+    entferneFahndungMapClickHandler();
+    if (!map || mapMode !== 'FAHNDUNG' || fahndungModus !== 'karte') return;
+    fahndungMapClickHandler = function(ev) {
+        if (!fahndungPosSetzen) return;
+        let ll = ev.latlng;
+        setzeFahndungKartenCenter([ll.lng, ll.lat], 'Kartenposition');
+        fahndungPosSetzen = false;
+        setToggleState('toggle-fahndungPosSetzen', false);
+        aktualisiereFahndungMapHint();
+    };
+    map.on('click', fahndungMapClickHandler);
 }
 
 function formatiereFahndungRadiusLabel(m) {
@@ -7761,8 +7917,243 @@ function baueFahndungBabRechteck(strName, km, radiusM) {
     return { center: centerCoord, polys: polys, bearing: bearing };
 }
 
+function fahndungWinkelDiff(a, b) {
+    let d = Math.abs(((a - b) % 360 + 360) % 360);
+    return d > 180 ? 360 - d : d;
+}
+
+function fahndungNorm360(a) {
+    return ((a % 360) + 360) % 360;
+}
+
+function fahndungNorm180(a) {
+    return fahndungNorm360(a) % 180;
+}
+
+function berechneStrassenBearingAmPunkt(feature, pt) {
+    try {
+        let snapped = turf.nearestPointOnLine(feature, pt, { units: 'kilometers' });
+        let coords = feature.geometry && feature.geometry.coordinates;
+        if (!coords || coords.length < 2) return 0;
+        let loc = snapped.properties.location || 0;
+        let total = turf.length(feature, { units: 'kilometers' }) || 0.001;
+        let delta = Math.min(0.08, Math.max(0.02, total * 0.08));
+        let a = turf.along(feature, Math.max(0, loc - delta), { units: 'kilometers' });
+        let b = turf.along(feature, Math.min(total, loc + delta), { units: 'kilometers' });
+        return turf.bearing(a, b);
+    } catch (e) {
+        return 0;
+    }
+}
+
+function sammleFahndungGrenzStrassen(center, radiusKm) {
+    if (!center || !geoDatenBereit) return [];
+    let pt = turf.point(center);
+    let maxDist = Math.max(radiusKm * 1.05, 0.12);
+    let hits = [];
+    function addHits(liste, filter, klasse, basisScore) {
+        let found = findeKandidaten(liste, pt, filter, maxDist) || [];
+        found.forEach(k => {
+            if (!k || !k.feature || !k.name) return;
+            let name = String(k.name).toUpperCase().replace(/\s/g, '');
+            if (klasse === 'A' && !name.startsWith('A')) return;
+            if (klasse === 'B' && !name.startsWith('B')) return;
+            if (klasse === 'L' && !(name.startsWith('L') || name.startsWith('K'))) return;
+            let bearing = berechneStrassenBearingAmPunkt(k.feature, pt);
+            let score = basisScore - (k.dist || 0) * 80;
+            try {
+                let len = turf.length(k.feature, { units: 'kilometers' }) || 0;
+                score += Math.min(12, len);
+            } catch (e) {}
+            hits.push({
+                name: name,
+                klasse: klasse,
+                dist: k.dist || 0,
+                bearing: bearing,
+                feature: k.feature,
+                score: score
+            });
+        });
+    }
+    addHits(datenAutobahn.length ? datenAutobahn : datenBAB, null, 'A', 120);
+    addHits(datenBund.length ? datenBund : datenBAB, 'BUND', 'B', 80);
+    addHits(datenLand.length ? datenLand : datenBAB, 'LAND', 'L', 45);
+
+    // Beste Instanz je Straßenname
+    let byName = {};
+    hits.forEach(h => {
+        if (!byName[h.name] || h.score > byName[h.name].score) byName[h.name] = h;
+    });
+    let roads = Object.values(byName).sort((a, b) => b.score - a.score);
+
+    // Ähnliche Bearings zusammenführen (gleiche Korridor-Richtung)
+    let unique = [];
+    roads.forEach(r => {
+        let ang = fahndungNorm180(r.bearing);
+        let twin = unique.find(u => fahndungWinkelDiff(fahndungNorm180(u.bearing), ang) < 14);
+        if (twin) {
+            if (r.score > twin.score) {
+                twin.name = r.name;
+                twin.klasse = r.klasse;
+                twin.dist = r.dist;
+                twin.bearing = r.bearing;
+                twin.feature = r.feature;
+                twin.score = r.score;
+            }
+            return;
+        }
+        unique.push(r);
+    });
+    return unique.slice(0, 8);
+}
+
+function baueFahndungAussenPoly(center, radiusKm, form) {
+    if (form === 'quadrat') {
+        let n = destinationCoord(center, radiusKm, 0);
+        let o = destinationCoord(center, radiusKm, 90);
+        let s = destinationCoord(center, radiusKm, 180);
+        let w = destinationCoord(center, radiusKm, 270);
+        return turf.polygon([[[w[0], s[1]], [o[0], s[1]], [o[0], n[1]], [w[0], n[1]], [w[0], s[1]]]]);
+    }
+    if (typeof turf.circle === 'function') {
+        try { return turf.circle(center, radiusKm, { units: 'kilometers', steps: 64 }); } catch (e) {}
+    }
+    return baueFahndungKreisSektor(center, radiusKm, 0, 360, 64);
+}
+
+function clippeFahndungLinieAnRadius(feature, center, radiusKm) {
+    try {
+        let circle = baueFahndungAussenPoly(center, radiusKm * 1.02, 'kreis');
+        if (typeof turf.booleanIntersects === 'function' && !turf.booleanIntersects(feature, circle)) return null;
+        // Linie auf Punkte innerhalb des Radius beschränken
+        let coords = (feature.geometry && feature.geometry.coordinates) || [];
+        if (feature.geometry && feature.geometry.type === 'MultiLineString') {
+            coords = coords.reduce((acc, c) => acc.concat(c), []);
+        }
+        let kept = [];
+        let segments = [];
+        coords.forEach(c => {
+            let d = turf.distance(turf.point(center), turf.point(c), { units: 'kilometers' });
+            if (d <= radiusKm * 1.05) {
+                kept.push(c);
+            } else if (kept.length >= 2) {
+                segments.push(kept.slice());
+                kept = [];
+            } else {
+                kept = [];
+            }
+        });
+        if (kept.length >= 2) segments.push(kept);
+        if (!segments.length) return null;
+        let best = segments.sort((a, b) => b.length - a.length)[0];
+        return {
+            type: 'Feature',
+            properties: Object.assign({}, feature.properties || {}, { STRBEZ: (feature.properties || {}).STRBEZ }),
+            geometry: { type: 'LineString', coordinates: best }
+        };
+    } catch (e) {
+        return null;
+    }
+}
+
+function baueSektorKantenAusStrassen(roads, anzahl) {
+    let primary = roads.length ? roads[0].bearing : -90;
+    let step = 360 / anzahl;
+    let roadAngles = [];
+    roads.forEach(r => {
+        roadAngles.push(fahndungNorm360(r.bearing));
+        roadAngles.push(fahndungNorm360(r.bearing + 180));
+    });
+
+    // Gleichmäßige Sektoren, ausgerichtet an stärkster Straße; Kanten an Straßen snappen
+    let rays = [];
+    for (let i = 0; i < anzahl; i++) {
+        let ideal = fahndungNorm360(primary + i * step);
+        let best = ideal;
+        let bestDiff = 18;
+        roadAngles.forEach(a => {
+            let d = fahndungWinkelDiff(ideal, a);
+            if (d < bestDiff) { bestDiff = d; best = a; }
+        });
+        rays.push(fahndungNorm360(best));
+    }
+
+    // Duplikate vermeiden – sonst Fallback auf gleichmäßige Teilung
+    rays = rays.map(fahndungNorm360).sort((a, b) => a - b);
+    let cleaned = [];
+    rays.forEach(r => {
+        if (!cleaned.length || fahndungWinkelDiff(cleaned[cleaned.length - 1], r) >= 8) cleaned.push(r);
+    });
+    if (cleaned.length >= 2 && fahndungWinkelDiff(cleaned[0], cleaned[cleaned.length - 1]) < 8) {
+        cleaned.pop();
+    }
+    if (cleaned.length !== anzahl) {
+        cleaned = [];
+        for (let i = 0; i < anzahl; i++) cleaned.push(fahndungNorm360(primary + i * step));
+    }
+    return cleaned;
+}
+
+function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form) {
+    if (!center || anzahl < 1) return null;
+    let roads = sammleFahndungGrenzStrassen(center, radiusKm);
+    if (!roads.length) return null;
+
+    let polys = [];
+    if (anzahl === 1) {
+        polys = [baueFahndungAussenPoly(center, radiusKm, form)];
+    } else if (form === 'quadrat') {
+        // Gleichmäßige Winkelsektoren (an Straßenkanten ausgerichtet) × Schnitt mit Quadrat
+        let rays = baueSektorKantenAusStrassen(roads, anzahl);
+        let square = baueFahndungAussenPoly(center, radiusKm, 'quadrat');
+        for (let i = 0; i < anzahl; i++) {
+            let start = rays[i];
+            let end = rays[(i + 1) % anzahl];
+            if (end <= start) end += 360;
+            let wedge = baueFahndungKreisSektor(center, radiusKm * 1.45, start, end, 36);
+            let clipped = null;
+            try {
+                if (typeof turf.intersect === 'function') {
+                    clipped = turf.intersect(wedge, square);
+                }
+            } catch (e) { clipped = null; }
+            polys.push(clipped || wedge);
+        }
+        // Falls Intersect fehlschlägt und Polys inkonsistent: Fallback null
+        if (polys.filter(Boolean).length !== anzahl) return null;
+    } else {
+        let rays = baueSektorKantenAusStrassen(roads, anzahl);
+        for (let i = 0; i < anzahl; i++) {
+            let start = rays[i];
+            let end = rays[(i + 1) % anzahl];
+            if (end <= start) end += 360;
+            polys.push(baueFahndungKreisSektor(center, radiusKm, start, end));
+        }
+    }
+
+    let grenzen = [];
+    let labels = [];
+    roads.slice(0, Math.max(2, Math.min(6, anzahl + 1))).forEach(r => {
+        let clipped = clippeFahndungLinieAnRadius(r.feature, center, radiusKm);
+        if (clipped) {
+            clipped.properties = clipped.properties || {};
+            clipped.properties._fahndungLabel = r.name;
+            grenzen.push(clipped);
+            try {
+                let mid = turf.along(clipped, (turf.length(clipped, { units: 'kilometers' }) || 0.01) / 2, { units: 'kilometers' });
+                labels.push({ name: r.name, coord: turf.getCoord(mid), klasse: r.klasse });
+            } catch (e) {}
+        }
+    });
+
+    return { polys: polys, grenzen: grenzen, labels: labels, roads: roads };
+}
+
 function holeFahndungSektorPolygone() {
     let anzahl = fahndungEmAnzahl || 1;
+    fahndungGrenzLinien = [];
+    fahndungGrenzLabels = [];
+    fahndungStrassenModusAktiv = false;
     if (fahndungModus === 'bab' && fahndungBab && fahndungKm > 0) {
         let bab = baueFahndungBabRechteck(fahndungBab, fahndungKm, fahndungRadiusM);
         if (bab) {
@@ -7772,6 +8163,18 @@ function holeFahndungSektorPolygone() {
     }
     if (!fahndungCenter) return [];
     let radiusKm = fahndungRadiusM / 1000;
+
+    // Smart: Bereiche entlang realer Hauptstraßen (BAB/B/L)
+    if (fahndungModus !== 'bab' && anzahl >= 1) {
+        let smart = baueFahndungStrassenSektoren(fahndungCenter, radiusKm, anzahl, fahndungForm);
+        if (smart && smart.polys && smart.polys.length === anzahl) {
+            fahndungGrenzLinien = smart.grenzen || [];
+            fahndungGrenzLabels = smart.labels || [];
+            fahndungStrassenModusAktiv = !!(smart.roads && smart.roads.length);
+            return smart.polys;
+        }
+    }
+
     if (fahndungForm === 'kreis') {
         let polys = [];
         let step = 360 / anzahl;
@@ -7803,16 +8206,21 @@ function emBereicheVon(emName) {
 function zeichneFahndungBereich(skipFit) {
     if (!map || mapMode !== 'FAHNDUNG') return;
     entferneFahndungKartenLayer();
+    fahndungCenterMarker = null;
     fahndungMapLayer = L.layerGroup().addTo(map);
     let polys = holeFahndungSektorPolygone();
+    let hinweis = document.getElementById('fahndung-strassen-hinweis');
+    if (hinweis) hinweis.style.display = fahndungStrassenModusAktiv ? 'block' : 'none';
     if (!polys.length) return;
     let bounds = [];
     polys.forEach((poly, idx) => {
+        if (!poly) return;
         let farbe = FAHNDUNG_FARBEN[idx % FAHNDUNG_FARBEN.length];
         L.geoJSON(poly, {
-            style: { color: farbe, weight: 2.5, fillColor: farbe, fillOpacity: 0.3 },
+            style: { color: farbe, weight: 2.5, fillColor: farbe, fillOpacity: 0.28 },
             onEachFeature: function(feature, layer) {
                 layer.on('click', function() {
+                    if (fahndungPosSetzen) return;
                     if (!fahndungSelectedEm) return;
                     weiseEmBereichZu(fahndungSelectedEm, idx);
                     if (!fahndungMehrfach) fahndungSelectedEm = null;
@@ -7836,10 +8244,52 @@ function zeichneFahndungBereich(skipFit) {
             ring.forEach(coord => bounds.push([coord[1], coord[0]]));
         } catch (e) {}
     });
-    if (fahndungCenter) {
-        L.circleMarker([fahndungCenter[1], fahndungCenter[0]], {
-            radius: 7, color: '#fff', fillColor: '#007BFF', fillOpacity: 1, weight: 2
+
+    // Straßengrenzen deutlich einzeichnen
+    (fahndungGrenzLinien || []).forEach(line => {
+        L.geoJSON(line, {
+            style: {
+                color: '#1c1c1e',
+                weight: 3.5,
+                opacity: 0.9,
+                lineCap: 'round',
+                lineJoin: 'round'
+            },
+            interactive: false
         }).addTo(fahndungMapLayer);
+    });
+    (fahndungGrenzLabels || []).forEach(lab => {
+        if (!lab || !lab.coord) return;
+        L.marker([lab.coord[1], lab.coord[0]], {
+            icon: L.divIcon({
+                className: 'fahndung-zone-label',
+                html: '<span style="border-left:3px solid #1c1c1e;background:rgba(255,255,255,0.96);color:#1c1c1e;">' + lab.name + '</span>',
+                iconSize: null
+            }),
+            interactive: false
+        }).addTo(fahndungMapLayer);
+    });
+
+    if (fahndungCenter) {
+        let marker = L.marker([fahndungCenter[1], fahndungCenter[0]], {
+            draggable: fahndungModus === 'karte',
+            autoPan: true,
+            title: fahndungModus === 'karte' ? 'Mittelpunkt ziehen' : 'Mittelpunkt',
+            icon: L.divIcon({
+                className: 'fahndung-zone-label',
+                html: '<span style="display:block;width:16px;height:16px;border-radius:50%;background:#007BFF;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);"></span>',
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            })
+        }).addTo(fahndungMapLayer);
+        fahndungCenterMarker = marker;
+        if (fahndungModus === 'karte') {
+            marker.on('dragend', function() {
+                let ll = marker.getLatLng();
+                setzeFahndungKartenCenter([ll.lng, ll.lat], 'Kartenposition');
+            });
+        }
+        bounds.push([fahndungCenter[1], fahndungCenter[0]]);
     }
     if (!skipFit && fahndungFitOnce && bounds.length) {
         try { map.fitBounds(bounds, { padding: [36, 36] }); } catch (e) {}
@@ -7880,9 +8330,17 @@ function entferneEmAusBereich(emName, zoneIdx) {
 function aktualisiereFahndungMapHint() {
     let hint = document.getElementById('fahndung-map-hint');
     if (!hint) return;
+    if (fahndungPosSetzen && fahndungModus === 'karte') {
+        hint.innerHTML = '<strong>Mittelpunkt setzen:</strong> als Nächstes auf die Karte tippen.';
+        return;
+    }
     if (fahndungSelectedEm) {
         hint.innerHTML = '<strong>' + fahndungSelectedEm + '</strong> ausgewählt – jetzt Bereich antippen' +
             (fahndungMehrfach ? ' (Mehrfachzuweisung aktiv).' : '.');
+        return;
+    }
+    if (fahndungModus === 'karte') {
+        hint.innerHTML = 'Mittelpunkt ziehen oder „Mittelpunkt setzen“ aktivieren. Radius am Regler. Danach EM zuordnen.';
         return;
     }
     hint.innerHTML = fahndungMehrfach
@@ -8031,6 +8489,16 @@ function oeffneFahndungKarte() {
             alert('Bitte zuerst eine Adresse auswählen.');
             return;
         }
+    } else if (fahndungModus === 'karte') {
+        if (!fahndungCenter) {
+            // Versuch: letzte GPS-Position
+            if (letzteLat && letzteLon) {
+                setzeFahndungKartenCenter([letzteLon, letzteLat], 'Letzter GPS-Standort');
+            } else {
+                alert('Bitte zuerst GPS-Standort ermitteln.');
+                return;
+            }
+        }
     } else {
         if (!fahndungBab || !(fahndungKm > 0)) {
             alert('Bitte BAB und Kilometer wählen.');
@@ -8047,11 +8515,16 @@ function oeffneFahndungKarte() {
     schliesseSidebar();
     setzeMenuSichtbarkeit(false);
     entferneDistanzKartenHandler();
+    entferneFahndungMapClickHandler();
     mapMode = 'FAHNDUNG';
     document.getElementById('map-overlay').style.display = 'flex';
-    document.getElementById('map-title').innerText = fahndungModus === 'bab'
-        ? ('🔍 Fahndung – ' + fahndungBab + ' km ' + fahndungKm.toFixed(3).replace('.', ','))
-        : '🔍 Fahndung – Stadt';
+    let titel = '🔍 Fahndung – Stadt';
+    if (fahndungModus === 'bab') {
+        titel = '🔍 Fahndung – ' + fahndungBab + ' km ' + fahndungKm.toFixed(3).replace('.', ',');
+    } else if (fahndungModus === 'karte') {
+        titel = '🔍 Fahndung – Auf Karte';
+    }
+    document.getElementById('map-title').innerText = titel;
     document.getElementById('map-hint').style.display = 'none';
     document.getElementById('map-action-btn').style.display = 'none';
     document.getElementById('distanz-map-controls').style.display = 'none';
@@ -8066,8 +8539,12 @@ function oeffneFahndungKarte() {
     setzeFahndungForm(fahndungForm);
     setzeFahndungRadius(fahndungRadiusM);
     setzeFahndungMehrfachUi();
+    fahndungPosSetzen = false;
+    setToggleState('toggle-fahndungPosSetzen', false);
     let formRow = document.getElementById('fahndung-map-form-row');
     if (formRow) formRow.style.display = fahndungModus === 'bab' ? 'none' : 'grid';
+    let posRow = document.getElementById('fahndung-map-pos-row');
+    if (posRow) posRow.style.display = fahndungModus === 'karte' ? 'flex' : 'none';
     let mapTitle = document.getElementById('fahndung-map-radius-title');
     let mapLabel = document.getElementById('fahndung-map-radius-label');
     if (mapTitle) mapTitle.textContent = fahndungModus === 'bab' ? 'Streckenabschnitt' : 'Radius';
@@ -8084,6 +8561,7 @@ function oeffneFahndungKarte() {
     } else {
         map.setView([c[1], c[0]], 15);
     }
+    bindeFahndungMapClickHandler();
     rendereFahndungMapZuordnung();
     setTimeout(() => {
         map.invalidateSize();
