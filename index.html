@@ -8402,14 +8402,37 @@ function fahndungOsmHighwayScore(highway) {
     return 10;
 }
 
+function fahndungOsmRailScore(railway) {
+    let rw = String(railway || '').toLowerCase();
+    if (rw === 'rail') return 66;
+    if (rw === 'light_rail') return 54;
+    if (rw === 'subway') return 46;
+    if (rw === 'tram') return 38;
+    return 20;
+}
+
+function fahndungOsmLinearScore(tags) {
+    tags = tags || {};
+    if (tags.highway) return fahndungOsmHighwayScore(tags.highway);
+    if (tags.railway) return fahndungOsmRailScore(tags.railway);
+    return 10;
+}
+
 function fahndungOsmWaysZusammenfuehren(elements) {
     let byName = {};
     (elements || []).forEach(el => {
         if (!el || el.type !== 'way') return;
         let tags = el.tags || {};
         let hw = String(tags.highway || '');
-        if (!hw || hw.indexOf('_link') >= 0 || hw === 'platform') return;
+        let rw = String(tags.railway || '');
+        let isRail = /^(rail|light_rail|tram|subway)$/.test(rw);
+        if (hw) {
+            if (hw.indexOf('_link') >= 0 || hw === 'platform') return;
+        } else if (!isRail) {
+            return;
+        }
         let name = String(tags.name || tags.ref || '').trim();
+        if (!name && isRail) name = 'RAIL_' + rw.toUpperCase() + '_' + String(el.id || '').trim();
         if (!name) return;
         let coords = (el.geometry || []).map(n => [Number(n.lon), Number(n.lat)]).filter(c => isFinite(c[0]) && isFinite(c[1]));
         if (coords.length < 2) return;
@@ -8417,13 +8440,15 @@ function fahndungOsmWaysZusammenfuehren(elements) {
         if (!byName[key]) {
             byName[key] = {
                 name: name,
-                displayName: tags.ref && tags.name ? (String(tags.ref).replace(/\s+/g, '') + ' ' + tags.name) : name,
+                displayName: tags.ref && tags.name ? (String(tags.ref).replace(/\s+/g, '') + ' ' + tags.name) : (isRail && !String(tags.name || tags.ref || '').trim() ? (rw === 'rail' ? 'Bahntrasse' : (rw === 'light_rail' ? 'Stadtbahntrasse' : rw === 'tram' ? 'Straßenbahntrasse' : 'U-Bahn-Trasse')) : name),
                 highway: hw,
+                railway: rw,
                 ref: tags.ref || '',
                 lines: []
             };
-        } else if (fahndungOsmHighwayScore(hw) > fahndungOsmHighwayScore(byName[key].highway)) {
-            byName[key].highway = hw;
+        } else if (fahndungOsmLinearScore(tags) > fahndungOsmLinearScore(byName[key])) {
+            byName[key].highway = hw || byName[key].highway;
+            byName[key].railway = rw || byName[key].railway;
         }
         byName[key].lines.push(coords);
     });
@@ -8469,6 +8494,7 @@ function fahndungOsmWaysZusammenfuehren(elements) {
             properties: {
                 STRBEZ: g.displayName || g.name,
                 highway: g.highway,
+                railway: g.railway,
                 ref: g.ref,
                 _osmLokal: true
             },
@@ -8477,8 +8503,9 @@ function fahndungOsmWaysZusammenfuehren(elements) {
         return {
             name: String(g.displayName || g.name).toUpperCase().replace(/\s/g, ''),
             label: g.displayName || g.name,
-            klasse: 'S',
+            klasse: g.railway ? 'R' : 'S',
             highway: g.highway,
+            railway: g.railway,
             feature: feature
         };
     }).filter(Boolean);
@@ -8490,25 +8517,29 @@ function osmElementeZuFahndungRoads(elements, center, radiusKm) {
     fahndungOsmWaysZusammenfuehren(elements).forEach(item => {
         try {
             let dist = turf.pointToLineDistance(pt, item.feature, { units: 'kilometers' });
-            if (dist > Math.max(radiusKm * 1.05, 0.12)) return;
+            if (dist > Math.max(radiusKm * 1.08, 0.14)) return;
             let len = turf.length(item.feature, { units: 'kilometers' }) || 0;
-            let score = fahndungOsmHighwayScore(item.highway) - dist * 90 + Math.min(18, len * 4);
+            let score = fahndungOsmLinearScore(item) - dist * 90 + Math.min(18, len * 4);
             // Wohnstraßen nur wenn sie nah am Mittelpunkt liegen
             if ((item.highway === 'residential' || item.highway === 'living_street') && dist > radiusKm * 0.35) return;
+            // Schienen etwas großzügiger zulassen, aber keine sehr kurzen oder weit entfernten Fragmente
+            if (item.railway && (len < radiusKm * 0.22 || dist > Math.max(radiusKm * 0.72, 0.09))) return;
             let bearing = berechneStrassenBearingAmPunkt(item.feature, pt);
             roads.push({
                 name: item.name,
                 label: item.label,
-                klasse: 'S',
+                klasse: item.railway ? 'R' : 'S',
                 dist: dist,
                 bearing: bearing,
                 feature: item.feature,
                 score: score,
+                highway: item.highway,
+                railway: item.railway,
                 osm: true
             });
         } catch (e) {}
     });
-    return roads.sort((a, b) => b.score - a.score).slice(0, 20);
+    return roads.sort((a, b) => b.score - a.score).slice(0, 24);
 }
 
 function fahndungOsmBbox(center, radiusKm, pad) {
@@ -8529,8 +8560,11 @@ function fahndungOsmQuery(center, radiusKm, mitWohnstrassen) {
     let hw = mitWohnstrassen
         ? 'motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street'
         : 'motorway|trunk|primary|secondary|tertiary';
-    return '[out:json][timeout:40];way["highway"~"' + hw + '"](' +
-        bb.south + ',' + bb.west + ',' + bb.north + ',' + bb.east + ');out geom;';
+    let rail = 'rail|light_rail|tram|subway';
+    return '[out:json][timeout:40];(' +
+        'way["highway"~"' + hw + '"](' + bb.south + ',' + bb.west + ',' + bb.north + ',' + bb.east + ');' +
+        'way["railway"~"' + rail + '"](' + bb.south + ',' + bb.west + ',' + bb.north + ',' + bb.east + ');' +
+        ');out geom;';
 }
 
 function parseOsmMapXmlZuWays(xmlText) {
@@ -8548,6 +8582,7 @@ function parseOsmMapXmlZuWays(xmlText) {
         };
     }
     let hwRe = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)$/;
+    let railRe = /^(rail|light_rail|tram|subway)$/;
     let elements = [];
     let wayList = doc.getElementsByTagName('way');
     for (let i = 0; i < wayList.length; i++) {
@@ -8557,7 +8592,7 @@ function parseOsmMapXmlZuWays(xmlText) {
         for (let t = 0; t < tagList.length; t++) {
             tags[tagList[t].getAttribute('k')] = tagList[t].getAttribute('v');
         }
-        if (!hwRe.test(String(tags.highway || ''))) continue;
+        if (!hwRe.test(String(tags.highway || '')) && !railRe.test(String(tags.railway || ''))) continue;
         let geometry = [];
         let ndList = w.getElementsByTagName('nd');
         for (let n = 0; n < ndList.length; n++) {
@@ -8867,14 +8902,14 @@ function sammleFahndungSchnittStrassen(center, radiusKm, roads) {
         if (!clipped) return;
         let clipLen = 0;
         try { clipLen = turf.length(clipped, { units: 'kilometers' }) || 0; } catch (e) { return; }
-        let minClip = road.osm ? radiusKm * 0.32 : radiusKm * 0.4;
+        let minClip = road.klasse === 'R' ? radiusKm * 0.24 : (road.osm ? radiusKm * 0.32 : radiusKm * 0.4);
         if (clipLen < minClip) return;
         let nearDist = road.dist || 0;
         try {
             let snap = turf.nearestPointOnLine(clipped, pt, { units: 'kilometers' });
             nearDist = (snap.properties && snap.properties.dist != null) ? snap.properties.dist : nearDist;
         } catch (e) {}
-        let maxNear = road.osm ? radiusKm * 0.62 : radiusKm * 0.55;
+        let maxNear = road.klasse === 'R' ? radiusKm * 0.72 : (road.osm ? radiusKm * 0.62 : radiusKm * 0.55);
         if (nearDist > maxNear) return;
         let extended = verlaengereFahndungSchnittlinie(clipped, center, radiusKm);
         if (!extended) return;
@@ -8898,7 +8933,7 @@ function sammleFahndungSchnittStrassen(center, radiusKm, roads) {
             clipLen: clipLen,
             axis: axis,
             osm: !!road.osm,
-            cutScore: road.score + clipLen * 10 - nearDist * 140 + (road.osm ? 0 : 25)
+            cutScore: road.score + clipLen * (road.klasse === 'R' ? 11 : 10) - nearDist * (road.klasse === 'R' ? 120 : 140) + (road.osm ? 0 : 25) + (road.klasse === 'R' ? 8 : 0)
         });
     });
     cutters.sort((a, b) => b.cutScore - a.cutScore);
@@ -8942,6 +8977,12 @@ function fahndungSektorBalance(polys) {
     let min = Math.min.apply(null, areas);
     let max = Math.max.apply(null, areas);
     return max > 0 ? (min / max) : 0;
+}
+function fahndungMinBalance(anzahl) {
+    if (anzahl <= 1) return 1;
+    if (anzahl === 2) return 0.72;
+    if (anzahl === 3) return 0.64;
+    return 0.56;
 }
 function fahndungFallbackSektorPolygone(center, radiusKm, anzahl, form) {
     if (!center || !(radiusKm > 0) || !(anzahl > 0)) return [];
@@ -9260,7 +9301,7 @@ function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form, roadsOpt) 
 
         // Unausgewogene Straßenschnitte verwerfen → Caller fällt auf gleich große Tortenstücke zurück
         if (!best || !best.polys || best.polys.filter(Boolean).length !== anzahl) return null;
-        if (best.balance < 0.45) return null;
+        if (best.balance < fahndungMinBalance(anzahl)) return null;
 
         polys = best.polys;
         usedCutters = best.used && best.used.length ? best.used : best.selected;
@@ -9282,6 +9323,14 @@ function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form, roadsOpt) 
         });
     }
 
+    let labelSeen = {};
+    labels = labels.filter(l => {
+        let key = String((l && l.name) || '').trim().toUpperCase();
+        if (!key) return false;
+        if (labelSeen[key]) return false;
+        labelSeen[key] = true;
+        return true;
+    });
     let labeled = {};
     labels.forEach(l => { labeled[l.name] = true; });
     roads.slice(0, 5).forEach(r => {
@@ -9316,7 +9365,7 @@ async function baueFahndungStrassenSektorenAsync(center, radiusKm, anzahl, form)
     let smartOk = smart && smart.polys && smart.polys.length === anzahl && smart.cutters && smart.cutters.length;
     let smartBal = smartOk ? (smart.balance != null ? smart.balance : fahndungSektorBalance(smart.polys)) : 0;
     // Gut ausgewogen → fertig; sonst OSM versuchen (bessere Cutters / Balance)
-    if (smartOk && smartBal >= 0.72) return smart;
+    if (smartOk && smartBal >= fahndungMinBalance(anzahl)) return smart;
 
     let osmRoads = [];
     try {
@@ -9351,6 +9400,7 @@ async function holeFahndungSektorPolygone() {
     // Sofort etwas anzeigen: erst lokale / gecachte Straßenschnitte prüfen, sonst direkt Fallback zeichnen.
     if (fahndungModus !== 'bab' && anzahl >= 1) {
         let basis = sammleFahndungGrenzStrassen(fahndungCenter, radiusKm);
+        let minBalance = fahndungMinBalance(anzahl);
         let best = null;
         if (basis.length) {
             best = baueFahndungStrassenSektoren(fahndungCenter, radiusKm, anzahl, fahndungForm, basis);
@@ -9363,20 +9413,19 @@ async function holeFahndungSektorPolygone() {
             if (cachedSmart && cachedSmart.polys && cachedSmart.polys.length === anzahl) {
                 let bestBal = (best && best.balance != null) ? best.balance : (best ? fahndungSektorBalance(best.polys) : 0);
                 let cachedBal = cachedSmart.balance != null ? cachedSmart.balance : fahndungSektorBalance(cachedSmart.polys);
-                if (!best || cachedBal >= bestBal - 0.02) best = cachedSmart;
+                if (!best || ((cachedBal >= minBalance || bestBal < minBalance) && cachedBal >= bestBal - 0.02)) best = cachedSmart;
             }
         }
-        if (best && best.polys && best.polys.length === anzahl) {
+        let bestBalance = best && best.polys ? (best.balance != null ? best.balance : fahndungSektorBalance(best.polys)) : 0;
+        if (best && best.polys && best.polys.length === anzahl && bestBalance >= minBalance) {
             fahndungGrenzLinien = best.grenzen || [];
             fahndungGrenzLabels = best.labels || [];
-            fahndungStrassenModusAktiv = !!(best.cutters && best.cutters.length) || !!(best.roads && best.roads.some(r => r.klasse === 'A' || r.klasse === 'B' || r.klasse === 'L' || r.osm));
+            fahndungStrassenModusAktiv = !!(best.cutters && best.cutters.length) || !!(best.roads && best.roads.some(r => r.klasse === 'A' || r.klasse === 'B' || r.klasse === 'L' || r.klasse === 'R' || r.osm));
             if (anzahl === 1) fahndungStrassenModusAktiv = !!(best.roads && best.roads.length);
-            if (!hasCachedRoads) {
-                if (!hasCachedRoads) planeFahndungOsmRedraw(fahndungCenter.slice(), radiusKm, anzahl, fahndungForm);
-            }
+            if (!hasCachedRoads && bestBalance < 0.92) planeFahndungOsmRedraw(fahndungCenter.slice(), radiusKm, anzahl, fahndungForm);
             return best.polys;
         }
-        planeFahndungOsmRedraw(fahndungCenter.slice(), radiusKm, anzahl, fahndungForm);
+        if (!hasCachedRoads) planeFahndungOsmRedraw(fahndungCenter.slice(), radiusKm, anzahl, fahndungForm);
     }
 
     return fahndungFallbackSektorPolygone(fahndungCenter, radiusKm, anzahl, fahndungForm);
