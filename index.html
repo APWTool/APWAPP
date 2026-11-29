@@ -8827,6 +8827,131 @@ function waehleFahndungSchnittStrassen(cutters, anzahl) {
     return selected;
 }
 
+function fahndungSektorFlaechen(polys) {
+    return (polys || []).map(p => {
+        try { return turf.area(p) || 0; } catch (e) { return 0; }
+    }).filter(a => a > 50);
+}
+
+function fahndungSektorBalance(polys) {
+    let areas = fahndungSektorFlaechen(polys);
+    if (areas.length < 2) return areas.length === 1 ? 1 : 0;
+    let min = Math.min.apply(null, areas);
+    let max = Math.max.apply(null, areas);
+    return max > 0 ? (min / max) : 0;
+}
+
+function fahndungCutterKombi(pool, k) {
+    let out = [];
+    if (k <= 0 || !pool.length || k > pool.length) return out;
+    let idx = [];
+    for (let i = 0; i < k; i++) idx.push(i);
+    while (true) {
+        out.push(idx.map(i => pool[i]));
+        let t = k - 1;
+        while (t >= 0 && idx[t] === pool.length - k + t) t--;
+        if (t < 0) break;
+        idx[t]++;
+        for (let j = t + 1; j < k; j++) idx[j] = idx[j - 1] + 1;
+    }
+    return out;
+}
+
+function clippeFahndungStueckeAnQuadrat(pieces, square) {
+    if (!square || typeof turf.intersect !== 'function') return pieces;
+    let clippedPieces = [];
+    (pieces || []).forEach(p => {
+        try {
+            let c = turf.intersect(p, square);
+            fahndungPolyTeile(c).forEach(part => clippedPieces.push(part));
+        } catch (e) {
+            clippedPieces.push(p);
+        }
+    });
+    return clippedPieces.length >= 2 ? clippedPieces : pieces;
+}
+
+function sortiereFahndungPolygoneNachBearing(pieces, center) {
+    let pt = turf.point(center);
+    return (pieces || []).slice().sort((a, b) => {
+        let ba = fahndungNorm360(turf.bearing(pt, turf.centroid(a)));
+        let bb = fahndungNorm360(turf.bearing(pt, turf.centroid(b)));
+        return ba - bb;
+    });
+}
+
+function baueFahndungPolygoneAusSchnitt(outer, selected, square, center, anzahl) {
+    if (!outer || !selected || !selected.length || anzahl < 2) return null;
+    let split = schneideFahndungMitStrassen(outer, selected);
+    if (!split || !split.pieces || split.pieces.length < 2) return null;
+    let pieces = clippeFahndungStueckeAnQuadrat(split.pieces, square);
+    let polys = null;
+    if (pieces.length > anzahl) {
+        polys = mergeFahndungStueckeAufAnzahl(pieces, center, anzahl);
+    } else if (pieces.length === anzahl) {
+        polys = sortiereFahndungPolygoneNachBearing(pieces, center);
+    } else {
+        return null;
+    }
+    if (!polys || polys.filter(Boolean).length !== anzahl) return null;
+    return {
+        polys: polys,
+        used: (split.used && split.used.length) ? split.used : selected.slice(),
+        balance: fahndungSektorBalance(polys)
+    };
+}
+
+function waehleBesteFahndungSchnitte(outer, cutters, anzahl, square, center) {
+    if (!cutters || !cutters.length) return null;
+    let pool = cutters.slice(0, Math.min(9, cutters.length));
+    let needHint = Math.max(1, Math.ceil(anzahl / 2));
+    let kMin = 1;
+    let kMax = Math.min(3, pool.length, Math.max(needHint, anzahl >= 4 ? 3 : needHint));
+    let best = null;
+
+    function betrachte(selected) {
+        if (!selected || !selected.length) return;
+        // Ähnliche Achsen meiden (fast parallele Doppel-Schnitte)
+        for (let i = 0; i < selected.length; i++) {
+            for (let j = i + 1; j < selected.length; j++) {
+                let d = Math.abs(selected[i].axis - selected[j].axis);
+                d = Math.min(d, 180 - d);
+                if (d < 22) return;
+            }
+        }
+        let built = baueFahndungPolygoneAusSchnitt(outer, selected, square, center, anzahl);
+        if (!built) return;
+        let scoreSum = selected.reduce((s, c) => s + (c.cutScore || 0), 0);
+        let nearPen = selected.reduce((s, c) => s + (c.dist || 0), 0);
+        let rank = built.balance * 1000 + Math.min(80, scoreSum * 0.15) - nearPen * 40 - selected.length * 3;
+        if (!best || rank > best.rank + 0.01 || (Math.abs(rank - best.rank) < 0.01 && built.balance > best.balance)) {
+            best = {
+                selected: selected.slice(),
+                polys: built.polys,
+                used: built.used,
+                balance: built.balance,
+                rank: rank
+            };
+        }
+    }
+
+    // Heuristik zuerst (schnell)
+    betrachte(waehleFahndungSchnittStrassen(cutters, anzahl));
+    for (let k = kMin; k <= kMax; k++) {
+        let combos = fahndungCutterKombi(pool, k);
+        // Bei vielen Kombis nur die nach cutScore besten Portionen prüfen
+        if (combos.length > 40) {
+            combos = combos
+                .map(c => ({ c: c, s: c.reduce((a, x) => a + (x.cutScore || 0), 0) }))
+                .sort((a, b) => b.s - a.s)
+                .slice(0, 40)
+                .map(x => x.c);
+        }
+        combos.forEach(betrachte);
+    }
+    return best;
+}
+
 function fahndungPolygoneBeruehrenSich(a, b) {
     if (!a || !b) return false;
     try {
@@ -8892,58 +9017,72 @@ function mergeFahndungStueckeAufAnzahl(pieces, center, anzahl) {
     }).filter(x => x.area > 50);
     list.sort((a, b) => a.bear - b.bear);
 
+    function scoreAreas(areas, target) {
+        let s = 0;
+        for (let i = 0; i < areas.length; i++) {
+            let d = areas[i] - target;
+            s -= d * d;
+        }
+        let min = Math.min.apply(null, areas);
+        let max = Math.max.apply(null, areas);
+        if (max > 0) s += (min / max) * target * target * 0.35;
+        return s;
+    }
+
     let guard = 0;
-    while (list.length > anzahl && guard++ < 60) {
-        // Kleinste Fläche mit berührendem Nachbarn mergen (nicht nur Winkel-Nachbar)
-        let candidates = list
-            .map((item, idx) => ({ idx: idx, area: item.area }))
-            .sort((a, b) => a.area - b.area);
-        let mergedOk = false;
-        for (let ci = 0; ci < candidates.length && !mergedOk; ci++) {
-            let minI = candidates[ci].idx;
-            let neighborIdx = [];
+    while (list.length > anzahl && guard++ < 80) {
+        let total = list.reduce((s, x) => s + x.area, 0);
+        let target = total / anzahl;
+        let best = null;
+
+        for (let i = 0; i < list.length; i++) {
+            let neighbors = [];
             for (let j = 0; j < list.length; j++) {
-                if (j === minI) continue;
-                if (fahndungPolygoneBeruehrenSich(list[minI].poly, list[j].poly)) neighborIdx.push(j);
+                if (j === i) continue;
+                if (fahndungPolygoneBeruehrenSich(list[i].poly, list[j].poly)) neighbors.push(j);
             }
-            if (!neighborIdx.length) {
-                // Fallback: Winkel-Nachbarn
-                neighborIdx = [(minI + 1) % list.length, (minI - 1 + list.length) % list.length];
+            if (!neighbors.length) {
+                neighbors = [(i + 1) % list.length, (i - 1 + list.length) % list.length];
             }
-            neighborIdx.sort((a, b) => {
-                let ga = fahndungWinkelDiff(list[minI].bear, list[a].bear);
-                let gb = fahndungWinkelDiff(list[minI].bear, list[b].bear);
-                return ga - gb;
-            });
-            for (let ni = 0; ni < neighborIdx.length && !mergedOk; ni++) {
-                let other = neighborIdx[ni];
-                if (other === minI) continue;
+            neighbors.forEach(j => {
+                if (j <= i) return; // jedes Paar nur einmal
                 try {
-                    let merged = turf.union(list[minI].poly, list[other].poly);
-                    if (!merged) continue;
+                    let merged = turf.union(list[i].poly, list[j].poly);
+                    if (!merged) return;
                     let parts = fahndungPolyTeile(merged);
-                    // Nur akzeptieren wenn Union eine zusammenhängende Fläche ergibt
-                    if (parts.length !== 1) continue;
-                    let keep = list.filter((_, idx) => idx !== minI && idx !== other);
-                    let cen = turf.centroid(parts[0]);
-                    keep.push({
-                        poly: parts[0],
-                        bear: fahndungNorm360(turf.bearing(pt, cen)),
-                        area: turf.area(parts[0]) || 0
-                    });
-                    list = keep.sort((a, b) => a.bear - b.bear);
-                    mergedOk = true;
+                    if (parts.length !== 1) return;
+                    let keep = list.filter((_, idx) => idx !== i && idx !== j);
+                    let areaM = turf.area(parts[0]) || 0;
+                    let areas = keep.map(x => x.area).concat([areaM]);
+                    let sc = scoreAreas(areas, target);
+                    // Kleine Stücke bevorzugt zusammenführen
+                    if (list[i].area < target && list[j].area < target) sc += target * target * 0.08;
+                    if (!best || sc > best.sc) {
+                        let cen = turf.centroid(parts[0]);
+                        best = {
+                            sc: sc,
+                            keep: keep.concat([{
+                                poly: parts[0],
+                                bear: fahndungNorm360(turf.bearing(pt, cen)),
+                                area: areaM
+                            }])
+                        };
+                    }
                 } catch (e) {}
-            }
+            });
         }
-        if (!mergedOk) {
-            // Letzter Ausweg: kleinste Fläche verwerfen
-            let minI = 0;
-            for (let i = 1; i < list.length; i++) {
-                if (list[i].area < list[minI].area) minI = i;
-            }
-            list.splice(minI, 1);
+
+        if (best) {
+            list = best.keep.sort((a, b) => a.bear - b.bear);
+            continue;
         }
+
+        // Letzter Ausweg: kleinste Fläche verwerfen
+        let minI = 0;
+        for (let i = 1; i < list.length; i++) {
+            if (list[i].area < list[minI].area) minI = i;
+        }
+        list.splice(minI, 1);
     }
 
     if (list.length !== anzahl) return null;
@@ -8966,67 +9105,27 @@ function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form, roadsOpt) 
         let buildRadius = form === 'quadrat' ? radiusKm * 1.45 : radiusKm;
         let cutters = sammleFahndungSchnittStrassen(center, buildRadius, roads);
         if (!cutters.length) return null;
-        let selected = waehleFahndungSchnittStrassen(cutters, anzahl);
-        if (!selected.length) return null;
 
         let outer = baueFahndungAussenPoly(center, buildRadius, form === 'quadrat' ? 'kreis' : form);
-        let split = schneideFahndungMitStrassen(outer, selected);
-        if (!split || !split.pieces || split.pieces.length < 2) return null;
-
         let square = form === 'quadrat' ? baueFahndungAussenPoly(center, radiusKm, 'quadrat') : null;
-        let pieces = split.pieces;
-        if (square && typeof turf.intersect === 'function') {
-            let clippedPieces = [];
-            pieces.forEach(p => {
-                try {
-                    let c = turf.intersect(p, square);
-                    fahndungPolyTeile(c).forEach(part => clippedPieces.push(part));
-                } catch (e) {
-                    clippedPieces.push(p);
-                }
+        let best = waehleBesteFahndungSchnitte(outer, cutters, anzahl, square, center);
+
+        // Zu wenig Flächen mit wenigen Cuttern: mit Extra-Cuttern nachlegen und erneut bewerten
+        if ((!best || best.balance < 0.55) && cutters.length >= 2) {
+            let baseSel = (best && best.selected) ? best.selected : waehleFahndungSchnittStrassen(cutters, anzahl);
+            let extraPool = cutters.filter(c => baseSel.indexOf(c) < 0).slice(0, 5);
+            extraPool.forEach(ex => {
+                let trial = waehleBesteFahndungSchnitte(outer, baseSel.concat([ex]).concat(extraPool), anzahl, square, center);
+                if (trial && (!best || trial.rank > best.rank)) best = trial;
             });
-            if (clippedPieces.length >= 2) pieces = clippedPieces;
         }
 
-        if (pieces.length > anzahl) {
-            polys = mergeFahndungStueckeAufAnzahl(pieces, center, anzahl);
-        } else if (pieces.length === anzahl) {
-            let pt = turf.point(center);
-            polys = pieces.slice().sort((a, b) => {
-                let ba = fahndungNorm360(turf.bearing(pt, turf.centroid(a)));
-                let bb = fahndungNorm360(turf.bearing(pt, turf.centroid(b)));
-                return ba - bb;
-            });
-        } else if (pieces.length > 1 && pieces.length < anzahl) {
-            // Zu wenig Flächen: mit zusätzlichen Cuttern nachlegen
-            let extra = cutters.filter(c => selected.indexOf(c) < 0).slice(0, 3);
-            if (extra.length) {
-                let again = schneideFahndungMitStrassen(outer, selected.concat(extra));
-                if (again && again.pieces && again.pieces.length >= anzahl) {
-                    pieces = again.pieces;
-                    if (square && typeof turf.intersect === 'function') {
-                        let clippedPieces = [];
-                        pieces.forEach(p => {
-                            try {
-                                let c = turf.intersect(p, square);
-                                fahndungPolyTeile(c).forEach(part => clippedPieces.push(part));
-                            } catch (e) { clippedPieces.push(p); }
-                        });
-                        if (clippedPieces.length >= 2) pieces = clippedPieces;
-                    }
-                    split.used = again.used;
-                    polys = pieces.length === anzahl
-                        ? pieces
-                        : mergeFahndungStueckeAufAnzahl(pieces, center, anzahl);
-                }
-            }
-            if (!polys || !polys.length) return null;
-        } else {
-            return null;
-        }
+        // Unausgewogene Straßenschnitte verwerfen → Caller fällt auf gleich große Tortenstücke zurück
+        if (!best || !best.polys || best.polys.filter(Boolean).length !== anzahl) return null;
+        if (best.balance < 0.45) return null;
 
-        if (!polys || polys.filter(Boolean).length !== anzahl) return null;
-        usedCutters = split.used && split.used.length ? split.used : selected;
+        polys = best.polys;
+        usedCutters = best.used && best.used.length ? best.used : best.selected;
 
         usedCutters.forEach(c => {
             let line = clippeFahndungLinieAnRadius(c.feature, center, radiusKm) || c.clipped;
@@ -9066,7 +9165,8 @@ function baueFahndungStrassenSektoren(center, radiusKm, anzahl, form, roadsOpt) 
         } catch (e) {}
     });
 
-    return { polys: polys, grenzen: grenzen, labels: labels, roads: roads, cutters: usedCutters };
+    let balance = anzahl <= 1 ? 1 : fahndungSektorBalance(polys);
+    return { polys: polys, grenzen: grenzen, labels: labels, roads: roads, cutters: usedCutters, balance: balance };
 }
 
 async function baueFahndungStrassenSektorenAsync(center, radiusKm, anzahl, form) {
@@ -9075,10 +9175,11 @@ async function baueFahndungStrassenSektorenAsync(center, radiusKm, anzahl, form)
     if (anzahl <= 1 && smart && smart.polys && smart.polys.length === anzahl) {
         return smart;
     }
-    if (smart && smart.polys && smart.polys.length === anzahl && smart.cutters && smart.cutters.length) {
-        return smart;
-    }
-    // Keine ausreichenden BAB/B/L-Schnitte → Ortsstraßen (OSM) nachladen
+    let smartOk = smart && smart.polys && smart.polys.length === anzahl && smart.cutters && smart.cutters.length;
+    let smartBal = smartOk ? (smart.balance != null ? smart.balance : fahndungSektorBalance(smart.polys)) : 0;
+    // Gut ausgewogen → fertig; sonst OSM versuchen (bessere Cutters / Balance)
+    if (smartOk && smartBal >= 0.72) return smart;
+
     let osmRoads = [];
     try {
         osmRoads = await ladeFahndungOsmStrassen(center, radiusKm);
@@ -9088,7 +9189,10 @@ async function baueFahndungStrassenSektorenAsync(center, radiusKm, anzahl, form)
     let merged = mergeFahndungGrenzStrassen(basis, osmRoads);
     if (!merged.length) return smart;
     let again = baueFahndungStrassenSektoren(center, radiusKm, anzahl, form, merged);
-    return again || smart;
+    if (!again || !again.polys || again.polys.length !== anzahl) return smart;
+    if (!smartOk) return again;
+    let againBal = again.balance != null ? again.balance : fahndungSektorBalance(again.polys);
+    return againBal >= smartBal - 0.02 ? again : smart;
 }
 
 async function holeFahndungSektorPolygone() {
